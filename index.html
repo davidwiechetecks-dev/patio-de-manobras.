@@ -1273,7 +1273,7 @@ function selectNetwork(index,savedNetwork){
   controls=[...network.levers,...network.signals];
   groundFaces.length=0;scenery.length=0;sceneryLabels.length=0;
   ground2D=null;meshCache=null;
-  townRoads=planRoads();roadCrossings=planCrossings();placeSignals(network.signals);themedObjects=themeObjects();terminalSilos=planTerminalSilos();stationLayouts=planStationLayouts();makeScenery();addCrossingDecks();groundBatches=groupGround();buildBuildings();
+  townRoads=planRoads();roadCrossings=planCrossings();planScenery();makeScenery();addCrossingDecks();groundBatches=groupGround();buildBuildings();
   installControls();
   el('level-title').textContent=tr('Fase ')+(index+1)+' · '+phaseTitle(campaign[index]);
   el('yard').setAttribute('aria-label',tr('Fase ')+(index+1)+', '+phaseTitle(campaign[index])+(language==='en'?', with ':tr(', com '))+goals.length+(language==='en'?' platforms':tr(' plataformas')));
@@ -1826,7 +1826,7 @@ function installControls(){
 }
 function installControlCoordinates2D(){
   for(const control of controls){
-    const point=control.routes?[nodes[control.from][0],nodes[control.from][1]+23]:control.point;
+    const point=control.routes?switchHousings.get(control.id):control.point;
     const button=el(control.id);
     button.style.setProperty('--x',point[0]/10+'%');
     button.style.setProperty('--y',point[1]/5+'%');
@@ -2190,31 +2190,62 @@ function beam(x,y,z,a,b,c,width,color){
   const point=(u,v,w)=>[x+along[0]*u+side[0]*v+up[0]*w,y+along[1]*u+side[1]*v+up[1]*w,z+along[2]*u+up[2]*w];
   solid(point,0,-width/2,-width/2,length,width,width,color);
 }
-// Clip each rail segment against the platform rectangle plus rolling-stock clearance.
-function railIntersectsFootprint(left,top,right,bottom,margin){
-  return tracks.some(([from,to])=>{
-    const [x,y]=nodes[from],[a,b]=nodes[to];
-    let enters=0,exits=1;
-    for(const [start,delta,min,max] of [[x,a-x,left-margin,right+margin],[y,b-y,top-margin,bottom+margin]]){
-      if(!delta){if(start<min||start>max)return false;continue;}
-      const t1=(min-start)/delta,t2=(max-start)/delta;
-      enters=Math.max(enters,Math.min(t1,t2));
-      exits=Math.min(exits,Math.max(t1,t2));
-      if(enters>exits)return false;
-    }
-    return true;
-  });
+function segmentHitsFootprint([x,y,a,b],[left,top,right,bottom],margin=0){
+  let enters=0,exits=1;
+  for(const [start,delta,min,max] of [[x,a-x,left-margin,right+margin],[y,b-y,top-margin,bottom+margin]]){
+    if(!delta){if(start<min||start>max)return false;continue;}
+    const t1=(min-start)/delta,t2=(max-start)/delta;
+    enters=Math.max(enters,Math.min(t1,t2));
+    exits=Math.min(exits,Math.max(t1,t2));
+    if(enters>exits)return false;
+  }
+  return true;
 }
-let stationLayouts=new Map();
+let sceneryFootprints=[],sceneryRails=[],sceneryTrees=[],sceneryLandmarks=[],loadingYards=[],parkedVehicles=[];
+let stationLayouts=new Map(),loadingLayouts=new Map(),switchHousings=new Map();
+let sceneryOverheads=[];
+function reserveScenery(bounds,height=60){
+  sceneryFootprints.push({bounds,height});
+}
+function scenerySlot(bounds,height){
+  const [left,top,right,bottom]=bounds;
+  return left>=westEdge-112&&right<=eastEdge&&top>=-515&&bottom<=1020&&
+    !townRoads.some(road=>segmentHitsFootprint(road,bounds,14))&&
+    !sceneryRails.some(rail=>segmentHitsFootprint(rail,bounds,Math.max(12,15*trainScale())+2))&&
+    !sceneryFootprints.some(({bounds:[a,b,c,d]})=>left<c+3&&right>a-3&&top<d+3&&bottom>b-3)&&
+    !sceneryOverheads.some(({path,bottom})=>height>=bottom&&segmentHitsFootprint(path,bounds,3));
+}
+function nearbyScenerySlots(x,y,radii){
+  const slots=[[x,y]];
+  for(const radius of radii){
+    for(let i=0;i<12;i++){
+      const angle=i*Math.PI/6;
+      slots.push([x+radius*Math.cos(angle),y+radius*Math.sin(angle)]);
+    }
+  }
+  return slots;
+}
+function placeSceneryAt(x,y,relative,radii,height,insideYard=false){
+  for(const [px,py] of nearbyScenerySlots(x,y,radii)){
+    if(insideYard&&(px<26||px>974||py<30||py>469))continue;
+    const bounds=relative.map((value,i)=>value+(i%2?py:px));
+    if(!scenerySlot(bounds,height))continue;
+    reserveScenery(bounds,height);
+    return [px,py];
+  }
+  return null;
+}
 function planStationLayouts(){
-  const planned=new Map(),clearance=13*trainScale()+3;
+  const planned=new Map();
   for(const goal of goals){
     const [x,y]=nodes[goal];
-    search: for(const depth of [1,.8,.65,.5]){
-      for(const offset of [0,-5,-10,-16,-23]){
+    search: for(const depth of [1,.85,.7,.55,.4,.3]){
+      for(const offset of [0,1,-4,-8,-14,-22,-30]){
         const front=y-14+offset;
         for(const scale of [1,.86,.72,.60,.48,.36]){
-          if(railIntersectsFootprint(x-154*scale,front-49*depth,x+18*scale,front,clearance))continue;
+          const bounds=[x-155*scale,front-50*depth,x+18*scale,front+2*depth];
+          if(!scenerySlot(bounds,46))continue;
+          reserveScenery(bounds,46);
           planned.set(y,{scale,depth,offset});
           break search;
         }
@@ -2256,34 +2287,64 @@ function station(x,y,number){
 let terminalSilos=new Map();
 const trainScale=()=>goals.length>=5?.78:goals.length>=4?.90:1;
 const loadingX=x=>x-72*trainScale();
-function loadingSupports(x,y){
-  return [-27,27].map(offset=>y+offset)
-    .filter(sy=>distanceToTrack(loadingX(x),sy)>13*trainScale()+6);
-}
 function planTerminalSilos(){
-  const result=new Map(),placed=[];
+  const result=new Map();
   for(const goal of goals){
-    const [x,y]=nodes[goal];
-    const silos=[];
+    const [x,y]=nodes[goal],silos=[];
     const options=[];
-    for(const dx of [202,176,225,151,250,273]){
+    for(const dx of [202,176,225,151,250,273,295,330]){
       for(const dy of [-38,-48,37,-28,51,-60,25])options.push([x-dx,y+dy]);
     }
     for(const radius of [13,11]){
-      const location=options.find(([sx,sy])=>sy>47&&sy<452&&isClearOfRail(sx,sy,radius)&&
-        placed.every(([px,py,r])=>Math.hypot(px-sx,py-sy)>r+radius+6));
-      if(location){
-        const silo=[...location,radius,radius===13?43:37];
-        silos.push(silo);placed.push(silo);
+      for(const [sx,sy] of options){
+        if(sy<47||sy>452)continue;
+        const bounds=[sx-radius-2,sy-radius-2,sx+radius+4,sy+radius+5];
+        const height=radius===13?43:37;
+        if(!scenerySlot(bounds,height+13))continue;
+        reserveScenery(bounds,height+13);
+        silos.push([sx,sy,radius,height]);
+        break;
       }
     }
     result.set(y,silos);
   }
   return result;
 }
+function loadingArmClear(path,bottom,attachment){
+  return !townRoads.some(([x,y,a,b])=>segmentHitsFootprint(path,[Math.min(x,a),Math.min(y,b),Math.max(x,a),Math.max(y,b)],14))&&
+    !sceneryFootprints.some(({bounds,height})=>height>=bottom&&
+      !segmentHitsFootprint([...attachment,...attachment],bounds)&&segmentHitsFootprint(path,bounds,3))&&
+    !sceneryOverheads.some(({path:[x,y,a,b],bottom:other})=>Math.abs(bottom-other)<14&&
+      segmentHitsFootprint(path,[Math.min(x,a),Math.min(y,b),Math.max(x,a),Math.max(y,b)],5));
+}
+function planLoadingLayouts(){
+  const result=new Map();
+  for(const goal of goals){
+    const [x,y]=nodes[goal],chuteX=loadingX(x);
+    let support=null;
+    search: for(const dx of [0,-13,13,-27,27,-42,42,-57,57,-72,-87,-104,-122,-142,-164]){
+      for(const dy of [27,-27,23,-23,31,-31,37,-37]){
+        const sx=chuteX+dx,sy=y+dy,bounds=[sx-3,sy-3,sx+3,sy+3];
+        const path=[sx,sy,chuteX,y];
+        if(!scenerySlot(bounds,51)||!loadingArmClear(path,48,[sx,sy]))continue;
+        reserveScenery(bounds,51);
+        sceneryOverheads.push({path,bottom:48});
+        support=[sx,sy];
+        break search;
+      }
+    }
+    // A silo can feed the chute directly if there is no room for a freestanding support.
+    const silo=!support&&(terminalSilos.get(y)||[]).find(([sx,sy,,h])=>
+      loadingArmClear([sx,sy,chuteX,y],Math.min(h+11,51)-3,[sx,sy]));
+    if(silo)sceneryOverheads.push({path:[silo[0],silo[1],chuteX,y],bottom:Math.min(silo[3]+11,51)-3});
+    result.set(y,{support,silo});
+  }
+  return result;
+}
 function grainTerminal3D(x,y){
   const roofZ=51, chuteX=loadingX(x);
   const silos=terminalSilos.get(y)||[];
+  const {support,silo}=loadingLayouts.get(y);
   for(const [sx,sy,r,h] of silos){
     const count=12;
     block(sx-r-2,sy-r-2,0,2*r+4,2*r+4,2,'#797d6e');
@@ -2298,10 +2359,13 @@ function grainTerminal3D(x,y){
       }
     }
   }
-  for(const sy of loadingSupports(x,y))block(chuteX-2,sy-2,0,4,4,roofZ,'#546760');
-  const silo=silos.at(-1);
-  if(silo)beam(silo[0],silo[1],silo[3]+11,chuteX,y-26,roofZ,4.2,'#a18d6e');
-  beam(chuteX,y-27,roofZ,chuteX,y+27,roofZ,4.5,'#596b62');
+  if(!support&&!silo)return;
+  if(support){
+    const [sx,sy]=support;
+    block(sx-2,sy-2,0,4,4,roofZ,'#546760');
+    beam(sx,sy,roofZ,chuteX,y,roofZ,4.5,'#596b62');
+  }
+  if(silo)beam(silo[0],silo[1],silo[3]+11,chuteX,y,roofZ,4.2,'#a18d6e');
   block(chuteX-3,y-3,38,6,6,13,'#b27c48');
 }
 function grainTerminal2D(x,y){
@@ -2313,12 +2377,15 @@ function grainTerminal2D(x,y){
     }
     circle(sx,sy,2,'#d5d7c1');
   }
-  const silo=silos.at(-1);
+  const {support,silo}=loadingLayouts.get(y);
   if(silo){
-    line(silo[0],silo[1],chuteX,y-26,'#424c42',6);
-    line(silo[0],silo[1],chuteX,y-26,'#a69a78',3);
+    line(silo[0],silo[1],chuteX,y,'#424c42',6);
+    line(silo[0],silo[1],chuteX,y,'#a69a78',3);
   }
-  for(const sy of loadingSupports(x,y))box(chuteX-3,sy-3,6,6,'#6a7769');
+  if(support){
+    line(...support,chuteX,y,'#596b62',3);
+    box(support[0]-3,support[1]-3,6,6,'#6a7769');
+  }
 }
 function drawGrainLoad(project,frames){
   for(const [i,frame] of frames.entries()){
@@ -2396,17 +2463,6 @@ const themePalettes={
 const portThemes=new Set(['port','river','industryPort','export','duneHarbor']);
 const urbanThemes=new Set(['city','industry','industryPort','export','duneCity','snowTown']);
 let themedObjects=[];
-function distanceToTrack(x,y){
-  return Math.min(...tracks.map(([from,to])=>{
-    const [u,v]=nodes[from],[a,b]=nodes[to], dx=a-u,dy=b-v;
-    const part=clamp(((x-u)*dx+(y-v)*dy)/(dx*dx+dy*dy),0,1);
-    return Math.hypot(x-u-part*dx,y-v-part*dy);
-  }));
-}
-const railClearance=25;
-function isClearOfRail(x,y,radius){
-  return distanceToTrack(x,y)>radius+railClearance;
-}
 function themeObjects(){
   if(!currentLevel)return [];
   const theme=layoutTheme(), objects=[];
@@ -2418,33 +2474,35 @@ function themeObjects(){
       const columns=y<0||y>540?[-502,-433,-320,-250,-126,-56,77]:[-575,-502,-422,-340,-250,-163,-83,66,123,210,335];
       for(const x of columns){
         const w=33+(i%3)*5,d=27+(i%2)*4,height=16+((i+currentLevel)%5)*9;
-        const cx=x+w/2,cy=y+d/2,clearance=Math.hypot(w,d)/2+12;
-        if(isClearOfRail(cx,cy,Math.hypot(w,d)/2+5)&&townRoads.every(road=>pointToSegment(cx,cy,road)>clearance)){
-          objects.push({type:'building',x,y,w,d,height,color:palette[(i+currentLevel)%palette.length]});
-        }
+        objects.push({type:'building',x,y,w,d,height,color:palette[(i+currentLevel)%palette.length]});
         i++;
       }
     }
   }else if(theme==='grain'||theme==='field'){
     for(const [x,y] of [[-560,243],[-466,468],[-271,231],[-106,451],[59,454],[285,444]]){
-      if(isClearOfRail(x+21,y+12,30))objects.push({type:'building',x,y,w:42,d:25,height:16,color:'#9d7350'});
+      objects.push({type:'building',x,y,w:42,d:25,height:16,color:'#9d7350'});
     }
   }
   if(portThemes.has(theme)){
     objects.push({type:'ship',x:1016,y:82,w:130,d:33,color:'#537884'},
       {type:'ship',x:1010,y:301,w:122,d:29,color:'#626f86'});
     for(const y of [76,245,416]){
-      if(isClearOfRail(925,y,33))objects.push({type:'crane',x:951,y});
+      objects.push({type:'crane',x:951,y,height:67});
     }
     const stackColors=['#ad654b','#647e84','#b69c63','#6a8e75'];
     for(const [i,y] of [37,57,475,494].entries()){
       for(let j=0;j<4;j++){
         const x=743+j*43;
-        if(isClearOfRail(x+17,y+5,23))objects.push({type:'container',x,y,w:34,d:10,height:7+(j%2)*5,color:stackColors[(i+j+currentLevel)%4]});
+        objects.push({type:'container',x,y,w:34,d:10,height:7+(j%2)*5,color:stackColors[(i+j+currentLevel)%4]});
       }
     }
   }
-  return objects;
+  return objects.flatMap(item=>{
+    const {type,x,y,w,d,height}=item;
+    const bounds=type==='crane'?[-58,-7,7,7]:[-1,-1,w+3,d+4];
+    const point=placeSceneryAt(x,y,bounds,type==='ship'?[]:[12,24,40],height==null?18:height+2);
+    return point?[{...item,x:point[0],y:point[1]}]:[];
+  });
 }
 let townRoads=[],roadCrossings=[];
 function pointToSegment(x,y,[u,v,a,b]){
@@ -2500,23 +2558,12 @@ function planCrossings(){
   return crossings;
 }
 function placeSignals(signals){
-  const placed=[];
   for(const signal of signals){
     const [x,y]=signal.anchor??signal.point;
     signal.anchor=[x,y];
-    const candidates=[[x,y]];
-    for(const radius of [12,24,36,50,66,82]){
-      for(let i=0;i<12;i++){
-        const angle=i*Math.PI/6;
-        candidates.push([x+radius*Math.cos(angle),y+radius*Math.sin(angle)]);
-      }
-    }
-    const clear=([a,b])=>a>22&&a<978&&b>19&&b<481&&
-      distanceToTrack(a,b)>13*trainScale()+10&&
-      placed.every(([px,py])=>Math.hypot(px-a,py-b)>26);
-    signal.point=candidates.find(([a,b])=>clear([a,b])&&townRoads.every(road=>pointToSegment(a,b,road)>17))||
-      candidates.find(clear)||signal.anchor;
-    placed.push(signal.point);
+    const point=placeSceneryAt(x,y,[-10,-12,10,12],[8,16,24,32,40,50,60,72,84,98,112,128,146,164,184,204,228],59,true);
+    if(!point)throw Error('No clear position for '+signal.id);
+    signal.point=point;
   }
 }
 function drawRoads2D(){
@@ -2586,7 +2633,6 @@ function paintTheme2D(west=false){
     line(979,51,979,474,'#c3b08b',7);
     line(744,479,979,479,'#c3b08b',6);
     line(800,491,863,491,'#6b9da0',2);
-    box(878,486,72,10,'#506e78');box(891,487,21,8,'#c0baa0');
   }
   for(const item of themedObjects){
     const {type,x,y,w,d,color}=item;
@@ -2614,8 +2660,11 @@ function climateLandmarks(){
     summit:[[171,50,32],[383,95,33],[681,72,35],[598,380,25],[811,435,22]]
   };
   return variants[theme]
-    .filter(([x,y,r])=>isClearOfRail(x,y,r+12))
-    .map(([x,y,r])=>({x,y,r,snow}));
+    .flatMap(([x,y,r])=>{
+      const depth=theme==='glacier'?.4:snow?1:.62;
+      const point=placeSceneryAt(x,y,[-r,-r*depth,r,r*depth],[12,24,38],r*1.38);
+      return point?[{x:point[0],y:point[1],r,snow}]:[];
+    });
 }
 function makeScenery(){
   faces=groundFaces;
@@ -2669,35 +2718,72 @@ function addCrossingDecks(){
     strip(x-dx*13,y-dy*13,x+dx*13,y+dy*13,17,.20,'#77756a');
   }
 }
-function portLoadingYards(){
-  if(!approachRoutes[0].departure)return [];
-  return approachRoutes.map(({path:[[x,y]]})=>({x,y,safe:
-    !railIntersectsFootprint(14,y-42,105,y-22,13*trainScale()+3)}));
+function planScenery(){
+  sceneryFootprints=[];
+  sceneryOverheads=[];
+  sceneryRails=railSegments();
+  for(const goal of goals){
+    const [x,y]=nodes[goal];
+    sceneryRails.push([x,y,x+22*trainScale(),y]);
+  }
+  for(const route of approachRoutes){
+    const [start,next]=route.path;
+    const length=Math.hypot(next[0]-start[0],next[1]-start[1]);
+    if(length)sceneryRails.push([start[0]-(next[0]-start[0])*112/length,start[1]-(next[1]-start[1])*112/length,...start]);
+  }
+  stationLayouts=planStationLayouts();
+  placeSignals(network.signals);
+  switchHousings=new Map();
+  for(const {id,from} of network.levers){
+    const [x,y]=nodes[from];
+    const point=placeSceneryAt(x,y+28,[-14,-10,14,10],[8,16,24,33,44,55,66,80,95,112,135,160,195],22,true);
+    if(!point)throw Error('No clear position for '+id);
+    switchHousings.set(id,point);
+  }
+  terminalSilos=planTerminalSilos();
+  loadingLayouts=planLoadingLayouts();
+  loadingYards=approachRoutes[0].departure?approachRoutes.flatMap(({path:[[x,y]]})=>{
+    const point=placeSceneryAt(14,y-42,[0,0,91,20],[12,24,36],29);
+    return point?[{x:point[0],y:point[1]}]:[];
+  }):[];
+  themedObjects=themeObjects();
+  sceneryLandmarks=climateLandmarks();
+  sceneryTrees=[
+    [90,74,18],[121,91,17],[57,276,17],[103,402,19],[139,417,16],[293,92,18],[323,106,13],
+    [631,74,20],[668,61,15],[572,384,20],[597,407,17],[877,423,18],[904,431,14],
+    [-189,-168,23],[-156,-148,19],[-245,236,25],[-208,259,16],[1070,-119,21],[1104,-96,22],
+    [1185,142,24],[1218,161,19],[1036,569,18],[1007,598,23],[286,580,20],[251,606,16],
+    [-111,550,24],[-553,-284,24],[-511,-328,22],[-370,-334,17],[-115,-195,19],
+    [-523,762,29],[-351,856,24],[-96,782,24],[-384,675,17]
+  ].flatMap(([x,y,r])=>{
+    const point=placeSceneryAt(x,y,[-r,-r,r+5,r+6],[12,24,38],r*2.5);
+    return point?[[...point,r]]:[];
+  });
+  parkedVehicles=[
+    [286,22,24,10,'#8fafa5','#b2cec0'],
+    [706,461,30,9,'#c17b54','#edb78b']
+  ].flatMap(([x,y,w,d,color,roof])=>{
+    const point=placeSceneryAt(x,y,[0,0,w,d],[18,26,38],11);
+    return point?[[...point,w,d,color,roof]]:[];
+  });
 }
 function buildBuildings(){
   faces=scenery;
-  for(const {x,y,safe} of portLoadingYards()){
-    if(safe){
-      block(14,y-42,0,91,20,25,'#9b7956');
-      block(14,y-42,25,91,20,4,'#55767b');
-      const chuteX=loadingX(x);
-      beam(chuteX,y-23,39,chuteX,y,39,3,'#b1a27f');
-    }
+  for(const {x,y} of loadingYards){
+    block(x,y,0,91,20,25,'#9b7956');
+    block(x,y,25,91,20,4,'#55767b');
   }
   for(const [i,goal] of goals.entries()){
     station(...nodes[goal],i+1);
     grainTerminal3D(...nodes[goal]);
   }
-  for(const [x,y,r] of [[90,74,18],[121,91,17],[57,276,17],[103,402,19],[139,417,16],[293,92,18],[323,106,13],[631,74,20],[668,61,15],[572,384,20],[597,407,17],[877,423,18],[904,431,14]]){
-    if(isClearOfRail(x,y,r+5))pine(x,y,r);
+  for(const [x,y,r] of sceneryTrees)pine(x,y,r);
+  for(const [x,y,w,d,color,roof] of parkedVehicles){
+    block(x,y,0,w,d,5,color);
+    block(x+w*.25,y+1,5,w*.5,d-2,5,roof);
   }
-  for(const [x,y,r] of [[-189,-168,23],[-156,-148,19],[-245,236,25],[-208,259,16],[1070,-119,21],[1104,-96,22],[1185,142,24],[1218,161,19],[1036,569,18],[1007,598,23],[286,580,20],[251,606,16],[-111,550,24],[-553,-284,24],[-511,-328,22],[-370,-334,17],[-115,-195,19],[-523,762,29],[-351,856,24],[-96,782,24],[-384,675,17]]){
-    if(isClearOfRail(x,y,r+5))pine(x,y,r);
-  }
-  if(isClearOfRail(298,27,13)){block(286,22,0,24,10,5,'#8fafa5');block(290,23,5,12,8,5,'#b2cec0');}
-  if(isClearOfRail(721,466,16)){block(706,461,0,30,9,6,'#c17b54');block(717,462,6,12,7,4,'#edb78b');}
   themeBuildings3D();
-  for(const {x,y,r,snow} of climateLandmarks()){
+  for(const {x,y,r,snow} of sceneryLandmarks){
     if(layoutTheme()==='glacier'){
       block(x-r*.55,y-r*.4,0,r*1.1,r*.8,r*.7,'#8fc9de');
       block(x-r*.28,y-r*.23,r*.7,r*.56,r*.48,r*.42,'#c7edf3');
@@ -2776,13 +2862,14 @@ function trainMesh(path,index,headlight){
 function drawSwitch3D(control,position){
   const [x,y]=nodes[control.from], [normal,diverging]=control.routes;
   const end=nodes[normal].map((value,i)=>value+(nodes[diverging][i]-value)*position);
-  const angle=Math.atan2(end[1]-y,end[0]-x), handleX=x+(position-.5)*24;
+  const [bx,by]=switchHousings.get(control.id);
+  const angle=Math.atan2(end[1]-y,end[0]-x), handleX=bx+(position-.5)*17;
   for(const side of [-4,4])beam(x-24,y+side+(position-.5)*5,1.3,x+33*Math.cos(angle),y+33*Math.sin(angle)+side,1.3,2.1,'#ded9bf');
-  block(x-18,y+17,0,36,20,3,'#6d7265');
-  beam(x-16,y,1,x-8,y+23,2,2,'#958f78');
-  beam(x,y+26,4,handleX,y+23,18,3.9,'#555f54');
-  ellipsoid(world,handleX,y+23,18,3.8,3.8,3.8,'#ffb45f',8,3);
-  return [x,y+41,4,control.id.toUpperCase(),'#ffda83'];
+  block(bx-14,by-9,0,28,18,3,'#6d7265');
+  beam(x-16,y,1,bx-8,by,2,2,'#958f78');
+  beam(bx,by,4,handleX,by,18,3.9,'#555f54');
+  ellipsoid(world,handleX,by,18,3.8,3.8,3.8,'#ffb45f',8,3);
+  return [bx,by+15,4,control.id.toUpperCase(),'#ffda83'];
 }
 function motionFraction(t,arrival){return arrival?1-(1-t)**2.6:t*t*(3-2*t);}
 function getTrainFrame(index){
@@ -2854,8 +2941,8 @@ function drawTrain2D(path,index,headlight){
 }
 function drawSignal2D(control,on){
   const [x,y]=control.point;
-  box(x-8,y+18,16,6,'#716853');box(x-2,y,4,21,'#59655c');
-  box(x-10,y-21,20,27,'#252e2b');
+  box(x-8,y+6,16,6,'#716853');box(x-2,y-2,4,11,'#59655c');
+  box(x-9,y-12,18,18,'#252e2b');
   circle(x,y-8,4.5,signalColor(on));
 }
 function drawSignalLabels2D(frames,offsetX,offsetY){
@@ -2896,19 +2983,26 @@ function drawSwitch2D(control,on){
   const angle=Math.atan2(nodes[normal][1]-y,nodes[normal][0]-x)*(1-position)
     +Math.atan2(nodes[diverging][1]-y,nodes[diverging][0]-x)*position;
   const endX=x+35*Math.cos(angle),endY=y+35*Math.sin(angle);
-  const handleX=x+24*Math.sin((position*2-1)*.82),handleY=y+31-18*Math.cos((position*2-1)*.82);
-  line(x-18,y+(position-.5)*9,x-8,y+28,'#393b30',5);
-  line(x-18,y+(position-.5)*9,x-8,y+28,'#949b8c',2);
+  const [bx,by]=switchHousings.get(control.id);
+  const handleX=bx+12*Math.sin((position*2-1)*.82),handleY=by+1-8*Math.cos((position*2-1)*.82);
+  line(x-18,y+(position-.5)*9,bx-8,by,'#393b30',5);
+  line(x-18,y+(position-.5)*9,bx-8,by,'#949b8c',2);
   for(const side of [-4,4]){
     const toX=endX-side*Math.sin(angle),toY=endY+side*Math.cos(angle);
     line(x-25,y+side+(position-.5)*5,toX,toY,'#282c26',4.3);
     line(x-25,y+side+(position-.5)*5,toX,toY,'#e2d9c0',2.2);
   }
-  box(x-21,y+17,42,20,'#252b26');box(x-19,y+19,38,16,'#62665a');
-  line(x,y+28,handleX,handleY,'#252825',7);line(x,y+28,handleX,handleY,'#bcc2b1',3.4);
-  circle(handleX,handleY,5,'#efb86d');text(control.id.toUpperCase(),x,y+48,16,'#ffd581');
+  box(bx-14,by-9,28,18,'#252b26');box(bx-12,by-7,24,14,'#62665a');
+  line(bx,by,handleX,handleY,'#252825',7);line(bx,by,handleX,handleY,'#bcc2b1',3.4);
+  circle(handleX,handleY,5,'#efb86d');text(control.id.toUpperCase(),bx,by+19,16,'#ffd581');
 }
 let ground2D;
+function drawTree2D(x,y,r){
+  circle(x+5,y+6,r,'#394b28');
+  circle(x,y,r,'#304e2e');
+  circle(x-3,y-3,r*.72,'#638448');
+  circle(x-6,y-5,r*.35,'#829b53');
+}
 function drawGround2D(){
   const grass=ctx.createLinearGradient(0,0,1000,500);
   const [base,yard,shadow]=themePalettes[layoutTheme()];
@@ -2918,11 +3012,11 @@ function drawGround2D(){
   const random=()=>((seed=seed*16807%2147483647)/2147483647);
   for(let i=0;i<2200;i++)box(random()*1000,random()*500,1+random()*3,1+random()*2,i%3?'#ffffff0d':'#101e161d');
   paintTheme2D();
-  for(const {y,safe} of portLoadingYards())if(safe){
-    box(14,y-42,91,20,'#55767b');
-    line(18,y-38,101,y-38,'#a7b8ad',2);
+  for(const {x,y} of loadingYards){
+    box(x,y,91,20,'#55767b');
+    line(x+4,y+4,x+87,y+4,'#a7b8ad',2);
   }
-  for(const {x,y,r,snow} of climateLandmarks()){
+  for(const {x,y,r,snow} of sceneryLandmarks){
     if(snow){
       ctx.beginPath();ctx.moveTo(x-r,y+r*.5);ctx.lineTo(x,y-r);ctx.lineTo(x+r,y+r*.5);ctx.closePath();ctx.fillStyle='#698b98';ctx.fill();
       ctx.beginPath();ctx.moveTo(x-r*.31,y-r*.5);ctx.lineTo(x,y-r);ctx.lineTo(x+r*.31,y-r*.5);ctx.closePath();ctx.fillStyle='#e6f4f5';ctx.fill();
@@ -2931,10 +3025,8 @@ function drawGround2D(){
       line(x-r*.66,y,x+r*.56,y-3,'#b18a51',2);
     }
   }
-  for(const [x,y,r] of [[86,83,19],[112,73,15],[132,95,17],[60,268,16],[86,399,20],[116,411,18],[148,422,13],[264,94,20],[288,83,16],[364,420,18],[390,433,17],[522,93,16],[545,68,15],[558,405,22],[587,424,16],[720,75,18],[747,66,12],[875,425,17],[902,429,15]]){
-    if(!isClearOfRail(x,y,r+8))continue;
-    circle(x+5,y+6,r,'#394b28');circle(x,y,r,'#304e2e');circle(x-3,y-3,r*.72,'#638448');circle(x-6,y-5,r*.35,'#829b53');
-  }
+  for(const [x,y,r] of sceneryTrees)drawTree2D(x,y,r);
+  for(const [x,y,w,d,color] of parkedVehicles)box(x,y,w,d,color);
   for(const [i,goal] of goals.entries()){
     const [x,y]=nodes[goal],stationLayout=stationLayouts.get(y);
     grainTerminal2D(x,y);
@@ -2997,11 +3089,7 @@ function draw2D(){
     box(offsetX+westEdge,offsetY+northEdge,eastEdge-westEdge,southEdge-northEdge,themePalettes[layoutTheme()][0]);
     ctx.save();
     ctx.translate(offsetX,offsetY);
-    for(const [x,y,r] of [[-581,226,20],[-556,249,21],[-373,310,23],[-353,334,17],[-147,48,15],[-90,381,21],
-                            [-553,-284,24],[-370,-334,17],[-523,762,29],[-96,782,24]]){
-      if(!isClearOfRail(x,y,r+8))continue;
-      circle(x+4,y+5,r,'#394b28');circle(x,y,r,'#304e2e');circle(x-3,y-3,r*.72,'#638448');
-    }
+    for(const [x,y,r] of sceneryTrees)drawTree2D(x,y,r);
     paintTheme2D(true);
     ctx.restore();
   }
@@ -3010,8 +3098,6 @@ function draw2D(){
   ctx.translate(offsetX,offsetY);
   ctx.beginPath();ctx.rect(westEdge,northEdge,eastEdge-westEdge,southEdge-northEdge);ctx.clip();
   drawRoads2D();
-  if(isClearOfRail(297,28,13))box(285,23,23,9,'#adc4bb');
-  if(isClearOfRail(715,467,14))box(702,463,26,8,'#de956c');
   const selected=new Map(network.levers.filter(control=>control.id!==switchMotion?.id)
     .map(control=>[control.from,control.routes[Number(state[control.key])]]));
   for(const [from,to] of tracks)drawTrack2D(from,to,selected.get(from)===to);
@@ -3168,8 +3254,8 @@ function draw(){
   for(const control of controls){
     const {id}=control;
     const label=control.routes?id.toUpperCase():controlText(control.label);
-    const point=control.routes?nodes[control.from]:control.point;
-    const coords=control.routes?[point[0],point[1]+23,10]:[...point,46];
+    const point=control.routes?switchHousings.get(control.id):control.point;
+    const coords=[...point,control.routes?10:46];
     const [x,y]=project(coords);
     const button=el(id);
     const pinX=clamp(x,85,915),pinY=clamp(y,48,391);
