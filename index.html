@@ -92,22 +92,14 @@
 #game.mobile-game .view-modes button[aria-pressed="true"]{background:#d9edb7;color:#1c311e}
 #game.mobile-game #turn{padding:3px 5px;font-size:11px;background:#15251ee8}
 #game.mobile-game .camera-hint{display:none}
-#game.mobile-game #game-content:has(#guide:not([hidden])){
-  display:grid;grid-template-rows:minmax(0,1fr) auto
-}
-#game.mobile-game #game-content:has(#guide:not([hidden])) .scene{
-  position:relative;grid-row:1;left:0;top:0;transform:none;min-height:0
-}
 #game.mobile-game #guide{
-  grid-row:2;justify-self:end;align-items:center;gap:8px;
-  width:min(100%,760px);min-width:0;margin:0;
-  padding:4px max(8px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) 8px
-}
-#game.mobile-game[data-mode="2d"] #game-content:has(#guide:not([hidden])) .scene{
-  left:var(--rail-width)
+  --guide-right:max(8px,env(safe-area-inset-right));
+  position:absolute;z-index:3;right:var(--guide-right);
+  bottom:max(6px,env(safe-area-inset-bottom));align-items:flex-end;gap:6px;
+  width:min(360px,calc(50% - var(--guide-right) - 38px));margin:0;pointer-events:none
 }
 #game.mobile-game[data-mode="2d"] #guide{
-  width:min(calc(100% - var(--rail-width)),760px)
+  width:min(360px,calc((100% - var(--rail-width) + var(--rail-right)) / 2 - var(--guide-right) - 38px))
 }
 #game.mobile-game .award{
   inset:max(54px,calc(env(safe-area-inset-top) + 48px)) 0 max(90px,calc(env(safe-area-inset-bottom) + 85px))
@@ -118,16 +110,7 @@
 }
 #game.mobile-game .stars span{font-size:clamp(20px,8dvh,40px)}
 #game.mobile-game .award-actions button{min-height:32px}
-#game.mobile-game #game-content:has(#guide:not([hidden])) #step{
-  top:min(var(--y),calc(100% - 34px))
-}
-#game.mobile-game .speech:has(#guide-continue:not([hidden])){
-  display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;align-items:center
-}
-#game.mobile-game .speech #guide-continue{
-  grid-column:2;grid-row:1 / span 2;margin-top:0
-}
-#game.mobile-game #guide-art{width:clamp(43px,8.5vw,76px)}
+#game.mobile-game #guide-art{width:clamp(38px,7vw,64px)}
 #game.mobile-game .speech{padding:5px 8px;border-radius:8px;box-shadow:0 2px 8px #14231d60}
 #game.mobile-game .speech small{font-size:clamp(9px,1.65vw,11px);display:block}
 #game.mobile-game .speech p{font-size:clamp(10px,1.85vw,13px);line-height:1.22;margin:2px 0 0}
