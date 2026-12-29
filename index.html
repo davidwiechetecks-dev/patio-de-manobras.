@@ -1359,8 +1359,39 @@ function playTrainSound(duration,arrival,loading){
   if(loading)noise(duration+.16,.54,'highpass',1950,.055);
 }
 const progressKey='patio-de-manobras.progress.v1';
-let progress={};
-try{progress=JSON.parse(localStorage.getItem(progressKey))||{};}catch{}
+const progressBackupKey='patio-de-manobras.progress.backup.v1';
+function betterRecord(candidate,previous){
+  if(!candidate||!Number.isInteger(candidate.stars)||candidate.stars<1||candidate.stars>3||
+    !Number.isInteger(candidate.turns)||candidate.turns<0)return false;
+  if(!previous||candidate.stars!==previous.stars)return !previous||candidate.stars>previous.stars;
+  if(Boolean(candidate.skipped)!==Boolean(previous.skipped))return !candidate.skipped;
+  return candidate.turns<previous.turns;
+}
+function readProgress(){
+  const saved={};
+  for(const storageKey of [progressKey,progressBackupKey]){
+    try{
+      const records=JSON.parse(localStorage.getItem(storageKey));
+      for(let i=0;i<campaign.length;i++){
+        const key=levelKey(i),record=records?.[key];
+        if(betterRecord(record,saved[key]))saved[key]=record;
+      }
+    }catch{}
+  }
+  return saved;
+}
+let progress=readProgress();
+function persistProgress(){
+  const saved=readProgress();
+  for(const [key,record] of Object.entries(saved)){
+    if(betterRecord(record,progress[key]))progress[key]=record;
+  }
+  const snapshot=JSON.stringify(progress);
+  for(const storageKey of [progressKey,progressBackupKey]){
+    try{localStorage.setItem(storageKey,snapshot);}catch{}
+  }
+}
+if(Object.keys(progress).length)persistProgress();
 function starTargets(spec){return [spec.best,spec.medium??spec.best+2];}
 function starCount(turns){
   const [gold,silver]=starTargets(campaign[currentLevel]);
@@ -1373,7 +1404,7 @@ function saveVictory(){
   const stars=starCount(state.turn);
   if(best&&(best.stars>stars||(!best.skipped&&best.stars===stars&&best.turns<=state.turn)))return;
   progress[key]={turns:state.turn,stars};
-  try{localStorage.setItem(progressKey,JSON.stringify(progress));}catch{}
+  persistProgress();
 }
 let activeWorld=0,routeStops=[],routeSamples=[],stopDistances=[];
 let trailStop=null,trailDistance=0,trailFrame=0,trailMoving=false,trailTerrain=null;
@@ -3687,7 +3718,7 @@ el('confirm-skip').onclick=()=>{
   const best=progress.firstCrossing;
   if(!best||best.stars<3){
     progress.firstCrossing={turns:campaign[0].best,stars:3,skipped:true};
-    try{localStorage.setItem(progressKey,JSON.stringify(progress));}catch{}
+    persistProgress();
   }
   setTutorialPrompt(null);
   startLevel(1);
