@@ -3138,6 +3138,7 @@ function updateGuide(){
   }
   for(const id of lessonButtons)el(id).classList.toggle('tutorial-target',
     Boolean(lesson&&(lesson.targets.includes(id)||lesson.hint===id)));
+  el('run-route').classList.toggle('tutorial-target',tutorial&&!busy&&!lesson&&step?.[0]==='run-route');
   el('guide-continue').hidden=!lesson?.targets.includes('guide-continue');
   el('guide').hidden=!tutorial||Boolean(state.result);
   const view=state.result?'done':approach?'approach':animation?'moving':switchMotion?'switching':
