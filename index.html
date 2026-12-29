@@ -266,8 +266,7 @@ html.app-fits-screen #crew .crew-button canvas{width:min(100%,calc(var(--game-vh
 }
 
 .language-picker{
-  position:absolute;z-index:1;top:clamp(10px,2.8vw,28px);right:calc(clamp(10px,2.8vw,28px) + 52px);
-  display:flex;gap:3px;padding:3px;border:1px solid #e2c98d8c;border-radius:11px;background:#183027dc
+  display:inline-flex;gap:3px;margin-bottom:clamp(4px,1.5vh,12px);padding:3px;border:1px solid #e2c98d8c;border-radius:11px;background:#183027dc
 }
 .language-picker button{min-height:35px;min-width:47px;padding:4px 6px;text-align:center;color:#f5e7cc;font-size:.82rem}
 .language-picker button[aria-pressed="true"]{color:#29271d;background:#ffdf9c;border-color:#ffdf9c;font-weight:800}
@@ -395,13 +394,13 @@ html.app-fits-screen #start.center-button{padding-inline:27px}
 </div>
 <main id="app">
 <section class="menu-card cover" id="menu" tabindex="-1" aria-labelledby="menu-title">
-  <div class="language-picker" role="group" aria-label="Idioma" data-en-aria-label="Language">
-    <button type="button" id="lang-pt" lang="pt-BR" aria-pressed="true">PT-BR</button>
-    <button type="button" id="lang-en" lang="en" aria-pressed="false">ENG</button>
-    <button type="button" id="lang-es" lang="es" aria-pressed="false">ES</button>
-  </div>
   <button type="button" id="menu-sound" aria-label="Som ligado" data-en-aria-label="Sound on" aria-pressed="true" title="Ligar ou desligar o som" data-en-title="Toggle sound">🔊</button>
   <div class="hero-content">
+    <div class="language-picker" role="group" aria-label="Idioma" data-en-aria-label="Language">
+      <button type="button" id="lang-pt" lang="pt-BR" aria-pressed="true">PT-BR</button>
+      <button type="button" id="lang-en" lang="en" aria-pressed="false">ENG</button>
+      <button type="button" id="lang-es" lang="es" aria-pressed="false">ES</button>
+    </div>
     <h1 id="menu-title"><span class="hero-title-line" data-en="Rail">Pátio de</span><span data-en="Yard">Manobras</span></h1>
     <div class="menu-actions">
       <button type="button" id="start" class="primary center-button"><span data-en="Start game">Iniciar jogo</span><span class="button-icon" aria-hidden="true">▶</span></button>
