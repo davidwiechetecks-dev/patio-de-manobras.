@@ -372,22 +372,12 @@ html.app-fits-screen #start.center-button,html.app-fits-screen #trail-play.cente
 #world-tabs{display:flex;gap:4px;align-items:center}
 #world-tabs button{padding:4px 8px;min-height:34px;text-align:center;color:#fbe9bd}
 @media(max-width:720px){#world-tabs button{min-height:31px;padding:2px 5px}#world-tabs{gap:2px}.world-header{gap:4px}}
-.world-board{display:grid;grid-template-columns:clamp(64px,15%,145px) minmax(0,1fr)}
-.world-region-key{position:relative;margin:0;padding:0;list-style:none;background:#223930;border-right:1px solid #819276}
-.world-region-key li{
-  position:absolute;left:4px;right:4px;top:var(--region-y);transform:translateY(-50%);padding:3px 1px;
-  color:#ffeac0;font:800 clamp(.6rem,1.45vw,1rem)/1.12 system-ui;text-align:center;
-  text-shadow:0 2px #273324;overflow-wrap:break-word
-}
-.world-map-space{min-width:0;min-height:0;display:flex;justify-content:center;container-type:size}
-.world-map-stage{position:relative;width:min(100%,238cqh);height:100%}
+.world-map-space{width:100%;height:100%;min-width:0;min-height:0;display:flex;justify-content:center;container-type:size}
+.world-map-stage{position:relative;width:100%;height:100%}
 .world-node{width:clamp(18px,min(5.7cqw,12cqh),27px);height:clamp(18px,min(5.7cqw,12cqh),27px);border-width:1.5px}
 .world-node .world-number{font-size:clamp(.62rem,min(3.1cqw,6cqh),.86rem)}
 .world-stars{font-size:clamp(7px,4.4cqh,11px)}
 .world-lock{scale:.72;transform-origin:bottom right}
-@media(max-width:580px){
-  html.app-fits-screen .world-board{grid-template-columns:clamp(61px,13vw,78px) minmax(0,1fr)}
-}
 #world-tabs button[aria-pressed="true"]{background:#efd285;color:#262a20}
 #start-dev{border-color:#bdae86;background:#22352c;color:#fff0c2;text-align:center;font-weight:750}
 #start-dev:hover{background:#395244}
@@ -448,7 +438,6 @@ html.app-fits-screen #start.center-button,html.app-fits-screen #trail-play.cente
     <div class="world-tools"><span id="trail-progress"></span><button type="button" id="trail-sound" class="out-of-game-sound" aria-label="Som ligado" aria-pressed="true">🔊</button></div>
   </header>
   <div class="world-board" id="world-board">
-    <ol class="world-region-key" id="world-regions" aria-label="Regiões do mapa" data-en-aria-label="Map regions"></ol>
     <div class="world-map-space">
       <div class="world-map-stage">
         <canvas id="trail-map" width="1000" height="380" aria-hidden="true"></canvas>
@@ -719,9 +708,9 @@ const campaign=[
   {title:'Porto de exportação',arrivals:[1,1,1],entryFocus:'north',area:'Grande porto graneleiro',theme:'export',layout:'spine',order:[1,2,3],twin:true,neck:1,best:13,medium:17}
 ];
 const worlds=[
-  {start:0,count:30,title:'Do Campo ao Cais',en:'From Fields to Docks',regions:[['CAMPO','COUNTRYSIDE'],['CIDADE','CITY'],['PORTO','PORT']]},
-  {start:30,count:30,title:'Do Sal às Dunas',en:'From Salt to Sand',regions:[['CAIS DO SAL','SALT HARBOR'],['CIDADE DO OÁSIS','OASIS CITY'],['DUNAS','DUNES']]},
-  {start:60,count:30,title:'Além da Linha de Neve',en:'Beyond the Snowline',regions:[['VILA ALPINA','ALPINE VILLAGE'],['GELEIRA','GLACIER'],['CUME','SUMMIT']]}
+  {start:0,count:30,title:'Do Campo ao Cais',en:'From Fields to Docks'},
+  {start:30,count:30,title:'Do Sal às Dunas',en:'From Salt to Sand'},
+  {start:60,count:30,title:'Além da Linha de Neve',en:'Beyond the Snowline'}
 ];
 function worldFor(index){return index>=worlds[2].start?2:index>=worlds[1].start?1:0;}
 const newDistricts=[
@@ -1509,16 +1498,7 @@ function refreshTrail(){
 function renderTrail(){
   const list=el('trail-levels');
   list.replaceChildren();
-  const world=worlds[activeWorld],legend=el('world-regions');
-  legend.replaceChildren();
-  for(const [row,[pt,en]] of world.regions.entries()){
-    const label=document.createElement('li');
-    const group=routeStops.slice(row*10,row*10+10);
-    const averageY=group.reduce((sum,point)=>sum+trailProject(point)[1],0)/group.length;
-    label.style.setProperty('--region-y',averageY/3.8+'%');
-    label.textContent=language==='en'?en:pt;
-    legend.append(label);
-  }
+  const world=worlds[activeWorld];
   for(let i=world.start;i<world.start+world.count;i++){
     const spec=campaign[i],best=progress[levelKey(i)],available=unlocked(i);
     const button=document.createElement('button');
