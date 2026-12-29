@@ -574,7 +574,7 @@ const english={
   "O botão ‹ Mapa, no canto superior esquerdo, volta ao mapa ferroviário. Toque em Continuar para começar as manobras.": "The ‹ Map button in the top-left corner returns to the railway map. Tap Continue to start switching tracks.",
   "Vamos levar cada trem à plataforma do mesmo número. Toque na alavanca A destacada para desviar o trem 1.": "Let’s send each train to its matching platform. Tap the highlighted switch A lever to route Train 1.",
   "A chave A aponta para a plataforma 1. Toque no semáforo do trem 2 para pôr no verde. O do trem 3 fica vermelho.": "Switch A points to Platform 1. Set Train 2’s signal to green. Leave Train 3’s signal red.",
-  "Toque em ▶ para avançar um turno. Todos os trens liberados andam uma posição.": "Tap ▶ to advance one turn. Every cleared train moves one position.",
+  "O marcador ▶ com número mostra onde cada trem vai parar no próximo turno. Toque no botão ▶ amarelo para avançar.": "The numbered ▶ marker shows where each train will stop next turn. Tap the yellow ▶ button to advance.",
   "O trem 2 está no cruzamento e vai sair no próximo turno. Agora toque no semáforo do trem 3 para liberá-lo.": "Train 2 is at the junction and will clear it next turn. Now tap Train 3’s signal to release it.",
   "Toque em ▶. O trem 2 vai para a chave A e o trem 3 entra no cruzamento.": "Tap ▶. Train 2 moves to Switch A and Train 3 enters the junction.",
   "Toque na alavanca A para direcionar os trens 2 e 3 à chave B.": "Tap lever A to send Trains 2 and 3 toward Switch B.",
@@ -2728,7 +2728,7 @@ function drawConductor(c,stars,t,person,speaking=false,tone=selectedTone){
 const guideSteps=[
   ['a','Vamos levar cada trem à plataforma do mesmo número. Toque na alavanca A destacada para desviar o trem 1.'],
   ['s2','A chave A aponta para a plataforma 1. Toque no semáforo do trem 2 para pôr no verde. O do trem 3 fica vermelho.'],
-  ['step','Toque em ▶ para avançar um turno. Todos os trens liberados andam uma posição.'],
+  ['step','O marcador ▶ com número mostra onde cada trem vai parar no próximo turno. Toque no botão ▶ amarelo para avançar.'],
   ['s3','O trem 2 está no cruzamento e vai sair no próximo turno. Agora toque no semáforo do trem 3 para liberá-lo.'],
   ['step','Toque em ▶. O trem 2 vai para a chave A e o trem 3 entra no cruzamento.'],
   ['a','Toque na alavanca A para direcionar os trens 2 e 3 à chave B.'],
@@ -3194,7 +3194,7 @@ function applyTwoFingerGesture(){
     mapCamera.yaw+=dx*.009;
     changeElevation(dy*.006);
   }else if(last.span>3 && current.span>3){
-    mapCamera.yaw+=twist;
+    mapCamera.yaw-=twist;
     // A selected locomotive stays at the pivot while rotating or zooming.
     if(followTrain!==null)zoomAt(current.span/last.span);
     else moveCameraWithGesture(mapPosition(last.x,last.y),mapPosition(current.x,current.y),current.span/last.span);
