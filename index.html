@@ -115,7 +115,7 @@ html.game-immersive::-webkit-scrollbar,html.game-immersive body::-webkit-scrollb
 html.game-immersive body{position:fixed;inset:0;margin:0}
 html.game-immersive main{width:100%;height:var(--game-vh,100dvh);max-width:none;margin:0;padding:0;overflow:hidden}
 #game.mobile-game{width:100%;height:var(--game-vh,100dvh);inset:0 auto auto 0;touch-action:none}
-#game.mobile-game .scene{width:min(100%,calc(var(--game-vh,100dvh) * 2))}
+#game.mobile-game .scene{width:100%;height:100%;aspect-ratio:auto}
 .scene[data-mode="3d"],.scene[data-mode="3d"] #yard,.scene[data-mode="3d"] .hotspot{
   touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none
 }
@@ -334,7 +334,7 @@ html.app-fits-screen #start.center-button{padding-inline:27px}
 }
 #game.mobile-game[data-mode="2d"] .scene{
   left:calc((100% + var(--rail-width) - var(--rail-right)) / 2);
-  width:min(calc(100% - var(--rail-width) - var(--rail-right)),calc(var(--game-vh,100dvh) * 2));
+  width:calc(100% - var(--rail-width) - var(--rail-right));
 }
 #game.mobile-game[data-mode="2d"] :is(#back-game,.tutorial-header){
   left:var(--rail-left);width:57px
@@ -3542,7 +3542,7 @@ el('try-again').onclick=()=>startLevel(currentLevel);
 function showVoyage(from){
   const dialog=el('voyage'),canvas=el('voyage-art'),c=canvas.getContext('2d');
   const titles=[
-    ['A carga cruza o mar','The cargo crosses the sea'],
+    ['A carga segue pelo mar','The cargo crosses the sea'],
     ['A última subida para a neve','The climb to the snowline'],
     ['O sinal além do gelo','The signal beyond the ice']
   ];
