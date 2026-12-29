@@ -198,7 +198,7 @@ html.app-fits-screen :is(#back-crew,#back-levels,#start){min-height:40px;padding
 .world-header,.world-footer,.world-navigation{display:flex;align-items:center;gap:9px}
 .world-header{justify-content:space-between}.world-header h2{font:800 clamp(17px,3vw,29px)/1 Georgia,serif;margin:0;color:#f4e0b5}
 #trail-progress{color:#d2ddb9;white-space:nowrap;font-size:.81rem}
-.world-board{position:relative;width:100%;aspect-ratio:100/38;border:1px solid #86a780;border-radius:12px;overflow:hidden;background:#698e63}
+.world-board{position:relative;width:100%;aspect-ratio:100/47;border:1px solid #86a780;border-radius:12px;overflow:hidden;background:#698e63}
 #trail-map{display:block;width:100%;height:100%;background:#698e63;border:0;border-radius:0;margin:0}
 .world-nodes{position:absolute;inset:0;pointer-events:none}
 .world-node{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);
@@ -372,7 +372,22 @@ html.app-fits-screen #start.center-button,html.app-fits-screen #trail-play.cente
 #world-tabs{display:flex;gap:4px;align-items:center}
 #world-tabs button{padding:4px 8px;min-height:34px;text-align:center;color:#fbe9bd}
 @media(max-width:720px){#world-tabs button{min-height:31px;padding:2px 5px}#world-tabs{gap:2px}.world-header{gap:4px}}
-.world-node{width:clamp(24px,3.9vw,38px);height:clamp(24px,3.9vw,38px)}
+.world-board{display:grid;grid-template-columns:clamp(64px,15%,145px) minmax(0,1fr)}
+.world-region-key{position:relative;margin:0;padding:0;list-style:none;background:#223930;border-right:1px solid #819276}
+.world-region-key li{
+  position:absolute;left:4px;right:4px;top:var(--region-y);transform:translateY(-50%);padding:3px 1px;
+  color:#ffeac0;font:800 clamp(.6rem,1.45vw,1rem)/1.12 system-ui;text-align:center;
+  text-shadow:0 2px #273324;overflow-wrap:break-word
+}
+.world-map-space{min-width:0;min-height:0;display:flex;justify-content:center;container-type:size}
+.world-map-stage{position:relative;width:min(100%,238cqh);height:100%}
+.world-node{width:clamp(18px,min(5.7cqw,12cqh),27px);height:clamp(18px,min(5.7cqw,12cqh),27px);border-width:1.5px}
+.world-node .world-number{font-size:clamp(.62rem,min(3.1cqw,6cqh),.86rem)}
+.world-stars{font-size:clamp(7px,4.4cqh,11px)}
+.world-lock{scale:.72;transform-origin:bottom right}
+@media(max-width:580px){
+  html.app-fits-screen .world-board{grid-template-columns:clamp(61px,13vw,78px) minmax(0,1fr)}
+}
 #world-tabs button[aria-pressed="true"]{background:#efd285;color:#262a20}
 #start-dev{border-color:#bdae86;background:#22352c;color:#fff0c2;text-align:center;font-weight:750}
 #start-dev:hover{background:#395244}
@@ -433,8 +448,13 @@ html.app-fits-screen #start.center-button,html.app-fits-screen #trail-play.cente
     <div class="world-tools"><span id="trail-progress"></span><button type="button" id="trail-sound" class="out-of-game-sound" aria-label="Som ligado" aria-pressed="true">🔊</button></div>
   </header>
   <div class="world-board" id="world-board">
-    <canvas id="trail-map" width="1000" height="380" aria-hidden="true"></canvas>
-    <div id="trail-levels" class="world-nodes" aria-label="Paradas da campanha" data-en-aria-label="Campaign stops"></div>
+    <ol class="world-region-key" id="world-regions" aria-label="Regiões do mapa" data-en-aria-label="Map regions"></ol>
+    <div class="world-map-space">
+      <div class="world-map-stage">
+        <canvas id="trail-map" width="1000" height="380" aria-hidden="true"></canvas>
+        <div id="trail-levels" class="world-nodes" aria-label="Paradas da campanha" data-en-aria-label="Campaign stops"></div>
+      </div>
+    </div>
   </div>
   <footer class="world-footer" id="world-footer">
     <div class="world-navigation" aria-label="Navegar entre fases" data-en-aria-label="Navigate levels">
@@ -1293,7 +1313,7 @@ function paintOverviewRails(c){
   }
 
 }
-const trailView={xx:.94,xy:-.016,yx:.12,yy:.70,left:7,top:83};
+const trailView={xx:.94,xy:-.016,yx:.12,yy:.88,left:7,top:53};
 function trailProject([x,y,z=0]){
   return [trailView.left+x*trailView.xx+y*trailView.yx,
     trailView.top+x*trailView.xy+y*trailView.yy-z*.9];
@@ -1420,18 +1440,7 @@ function drawTrailBase(c){
   paintTrailTerrain(c);
   c.restore();
   trailMesh(c,trailBuildings());
-  c.save();
-  c.textAlign='center';c.textBaseline='middle';c.font='900 30px system-ui,sans-serif';
-  for(const [i,[pt,en]] of worlds[activeWorld].regions.entries()){
-    const name=language==='en'?en:pt,x=480,y=267-i*98;
-    const [sx,sy]=trailProject([x,y,9]);
-    c.lineJoin='round';c.lineWidth=7;c.strokeStyle='#203a35';
-    c.strokeText(name,sx,sy+4);
-    c.fillStyle='#927353';c.fillText(name,sx,sy+4);
-    c.strokeText(name,sx,sy);
-    c.fillStyle='#fff0bd';c.fillText(name,sx,sy);
-  }
-  c.restore();
+
 }
 function drawTrail(){
   const c=el('trail-map').getContext('2d');
@@ -1500,7 +1509,16 @@ function refreshTrail(){
 function renderTrail(){
   const list=el('trail-levels');
   list.replaceChildren();
-  const world=worlds[activeWorld];
+  const world=worlds[activeWorld],legend=el('world-regions');
+  legend.replaceChildren();
+  for(const [row,[pt,en]] of world.regions.entries()){
+    const label=document.createElement('li');
+    const group=routeStops.slice(row*10,row*10+10);
+    const averageY=group.reduce((sum,point)=>sum+trailProject(point)[1],0)/group.length;
+    label.style.setProperty('--region-y',averageY/3.8+'%');
+    label.textContent=language==='en'?en:pt;
+    legend.append(label);
+  }
   for(let i=world.start;i<world.start+world.count;i++){
     const spec=campaign[i],best=progress[levelKey(i)],available=unlocked(i);
     const button=document.createElement('button');
