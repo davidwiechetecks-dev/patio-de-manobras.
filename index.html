@@ -580,6 +580,7 @@ const english={
   "Sinal Norte": "North Signal",
   "Sinal Sul": "South Signal",
   "Descarregando": "Unloading",
+  "Carregando": "Loading",
   " em ": " in ",
   " turnos": " turns",
   " concluídas": " completed",
@@ -818,7 +819,7 @@ function yardApproach(spec,lane,count,y){
 }
 function buildNetwork(spec,index){
   if(!index)return tutorialNetwork();
-  const n=spec.order.length;
+  const n=spec.order.length,departing=index>=30&&index<40;
   const nodes={},tracks=[],fixed={},levers=[],signals=[],positions=[],approaches=[];
   const goals=Array.from({length:n},(_,i)=>'p'+(i+1));
   const place=(id,x,y)=>{nodes[id]=[x,y];return id;};
@@ -846,19 +847,22 @@ function buildNetwork(spec,index){
   }
   const lanes=spec.order.map((number,lane)=>{
     const y=77+lane*346/(n-1);
-    return {number,lane,y,...yardApproach(spec,lane,n,y)};
+    return {number,lane,y,...(departing?{side:'west',points:[[124,y],[180,y]]}:yardApproach(spec,lane,n,y))};
   });
-  const spotlight=lanes.find(lane=>lane.side===spec.entryFocus).lane;
+  const spotlight=departing?0:lanes.find(lane=>lane.side===spec.entryFocus).lane;
   lanes.forEach(({number,lane,y,side,points})=>{
-    const id='entry'+lane,entry=place(id,137+(lane%2)*22,y);
+    const id='entry'+lane,entry=place(id,departing?224:137+(lane%2)*22,y);
     const target=merges[spec.twin&&lane>=Math.ceil(n/2)?1:0];
     const approach=points.map(([x,y],part)=>place('access'+lane+'-'+part,x,y));
+    if(departing)link(place('berth'+lane,12,y),approach[0]);
     [...approach.slice(1),entry].forEach((to,i)=>link(approach[i],to));
     link(entry,target);
     positions[number-1]=entry;
     const path=[...points,nodes[entry]];
     const length=path.slice(1).reduce((sum,p,i)=>sum+Math.hypot(p[0]-path[i][0],p[1]-path[i][1]),0);
-    approaches[number-1]={side,path,delay:lane===spotlight?0:140+(lane+1)*125,time:Math.max(3250,Math.round(length*3.95))};
+    const delay=departing?1400+lane*235:lane===spotlight?0:140+(lane+1)*125;
+    const time=departing?1450+lane*45:Math.max(3250,Math.round(length*3.95));
+    approaches[number-1]={side,path,delay,time,departure:departing};
     if(!spec.rolling?.includes(lane)){
       signals.push({id:'s'+number,key:'open'+number,from:entry,to:target,
         point:[nodes[id][0]+22,y+(lane%2?25:-27)],label:'Sinal '+number});
@@ -1677,8 +1681,9 @@ function startApproach(){
   }
   prepareAudio();
   playTrainSound(approachDuration/1000-.25,false,false);
-  const opening=approachRoutes.find(route=>route.delay===0);
-  const startCenter=opening.side==='west'?[-300,initialCamera.y]:
+  const departing=approachRoutes[0].departure;
+  const opening=approachRoutes.find(route=>route.delay===0)||approachRoutes[0];
+  const startCenter=departing?[mapHomeX(),initialCamera.y]:opening.side==='west'?[-300,initialCamera.y]:
     [opening.path[0][0]+145,opening.side==='north'?northEdge+205:southEdge-230];
   approach={start:performance.now(),elapsed:0,frame:0,autoCamera:true,center:startCenter};
   if(viewMode==='3d')[mapCamera.x,mapCamera.y]=startCenter;
@@ -2049,16 +2054,18 @@ function grainTerminal2D(x,y){
 }
 function drawGrainLoad(project,frames){
   for(const [i,frame] of frames.entries()){
-    if(frame.load==null||frame.load<0||frame.load>=1)continue;
-    const [x,y]=nodes[goals[i]], chuteX=loadingX(x),is3D=Boolean(project);
+    const departing=frame.departureLoad!=null,load=departing?frame.departureLoad:frame.load;
+    if(load==null||load<0||load>=1)continue;
+    const [x,y]=departing?approachRoutes[i].path[0]:nodes[goals[i]];
+    const chuteX=loadingX(x),is3D=Boolean(project);
     for(let j=0;j<11;j++){
-      const phase=(frame.load*2.7+j/11)%1;
+      const phase=(load*2.7+j/11)%1;
       const drift=Math.sin(j*2.4+phase*4)*1.8;
       const [sx,sy]=is3D?project([chuteX+drift,y+drift*.5,29-phase*(29-18*trainScale())]):[chuteX+drift,y-10+phase*13];
       circle(sx,sy,is3D?clamp(mapCamera.zoom*.9,.8,2.5):1.25,j%2?'#f6d177':'#ddae4e');
     }
     const [sx,sy]=is3D?project([chuteX,y,65]):[chuteX,y-62];
-    text(tr('Descarregando'),sx,sy,13,'#ffe39b');
+    text(tr(departing?'Carregando':'Descarregando'),sx,sy,13,'#ffe39b');
   }
 }
 function pine(x,y,r){
@@ -2200,6 +2207,7 @@ function planRoads(){
   );
   const rails=railSegments();
   return roads.filter(road=>{
+    if(approachRoutes[0].departure&&road[0]===20&&road[2]===20)return false;
     const [x,y,a,b]=road;
     const crossings=rails.map(rail=>roadRailCrossing(road,rail)).filter(Boolean);
     const steps=Math.ceil(Math.hypot(a-x,b-y)/3);
@@ -2393,8 +2401,21 @@ function addCrossingDecks(){
     strip(x-dx*13,y-dy*13,x+dx*13,y+dy*13,17,.20,'#77756a');
   }
 }
+function portLoadingYards(){
+  if(!approachRoutes[0].departure)return [];
+  return approachRoutes.map(({path:[[x,y]]})=>({x,y,safe:
+    !railIntersectsFootprint(14,y-42,105,y-22,13*trainScale()+3)}));
+}
 function buildBuildings(){
   faces=scenery;
+  for(const {x,y,safe} of portLoadingYards()){
+    if(safe){
+      block(14,y-42,0,91,20,25,'#9b7956');
+      block(14,y-42,25,91,20,4,'#55767b');
+      const chuteX=loadingX(x);
+      beam(chuteX,y-23,39,chuteX,y,39,3,'#b1a27f');
+    }
+  }
   for(const [i,goal] of goals.entries()){
     station(...nodes[goal],i+1);
     grainTerminal3D(...nodes[goal]);
@@ -2500,7 +2521,9 @@ function getTrainFrame(index){
   if(approach){
     const route=approachRoutes[index], t=clamp((approach.elapsed-route.delay)/route.time,0,1);
     const fraction=t<.8?t/.9:1-((1-t)/.2)**2/9;
-    return {path:approachPath(route,fraction),headlight:true,hidden:t===0&&index!==0,smoke:t>0&&t<1?fraction:null};
+    return {path:approachPath(route,fraction),headlight:true,hidden:!route.departure&&t===0&&index!==0,
+      smoke:t>0&&t<1?fraction:null,departureLoad:route.departure&&t===0?approach.elapsed/route.delay:null};
+
   }
   const p=state.positions[index];
   const path=histories[index];
@@ -2627,6 +2650,10 @@ function drawGround2D(){
   const random=()=>((seed=seed*16807%2147483647)/2147483647);
   for(let i=0;i<2200;i++)box(random()*1000,random()*500,1+random()*3,1+random()*2,i%3?'#ffffff0d':'#101e161d');
   paintTheme2D();
+  for(const {y,safe} of portLoadingYards())if(safe){
+    box(14,y-42,91,20,'#55767b');
+    line(18,y-38,101,y-38,'#a7b8ad',2);
+  }
   for(const {x,y,r,snow} of climateLandmarks()){
     if(snow){
       ctx.beginPath();ctx.moveTo(x-r,y+r*.5);ctx.lineTo(x,y-r);ctx.lineTo(x+r,y+r*.5);ctx.closePath();ctx.fillStyle='#698b98';ctx.fill();
@@ -3383,6 +3410,10 @@ function restoreMenu(){
   if(Number.isInteger(saved?.stop)&&campaign[saved.stop]&&unlocked(saved.stop))trailStop=saved.stop;
   const game=saved?.game;
   if(saved?.screen==='game' && trailStop!==null && game?.network?.nodes && game.state?.positions && game.histories){
+    if(trailStop>=30&&trailStop<40&&!game.network.approaches[0].departure){
+      startLevel(trailStop);
+      return;
+    }
     const restoredNetwork=game.network;
     if(restoredNetwork.preset)restoredNetwork.preset.switches=new Set(restoredNetwork.preset.switches);
     selectNetwork(trailStop,restoredNetwork);
@@ -3543,7 +3574,7 @@ function showVoyage(from){
   const dialog=el('voyage'),canvas=el('voyage-art'),c=canvas.getContext('2d');
   const titles=[
     ['A carga segue pelo mar','The cargo crosses the sea'],
-    ['A última subida para a neve','The climb to the snowline'],
+    ['A carga segue para as montanhas','The cargo heads for the mountains'],
     ['O sinal além do gelo','The signal beyond the ice']
   ];
   el('voyage-title').textContent=titles[from][language==='en'?1:0];
@@ -3587,6 +3618,38 @@ function paintVoyage(c,from,t){
     c.fillStyle='#f5d685';c.fillRect(x+16,y-13,11,4);
     for(let i=0;i<5;i++)trailOval(c,x+17+i*2,y-13-(i%2)*2,1.4,1.2,'#f6dfa3');
   }else{
+    if(from===1){
+      const snow=clamp((t-.25)/.64,0,1);
+      const terrain=c.createLinearGradient(0,0,880,0);
+      terrain.addColorStop(0,'#c69a60');terrain.addColorStop(.43,'#d4b486');terrain.addColorStop(.68,'#b3cbd1');terrain.addColorStop(1,'#e5f4f5');
+      for(let i=0;i<6;i++){
+        const x=i*147-34,peak=91+(i*31)%77;
+        trailShape(c,[[x-70,230],[x+44,peak],[x+165,230]],i<3?'#a98861':'#6d8a9f');
+        if(i>=3){
+          c.globalAlpha=.45+snow*.55;
+          trailShape(c,[[x+1,peak+43],[x+44,peak],[x+91,peak+43],[x+62,peak+34],[x+39,peak+47],[x+23,peak+35]],'#f1f8fa');
+          c.globalAlpha=1;
+        }
+      }
+      trailShape(c,[[0,211],[390,210],[880,150],[880,300],[0,300]],terrain);
+      const trackY=x=>264-x*.095;
+      trailStroke(c,[[0,trackY(0)],[880,trackY(880)]],11,'#78665a');
+      for(let x=0;x<880;x+=17)trailStroke(c,[[x,trackY(x)-6],[x+2,trackY(x)+6]],2,'#544844');
+      for(const offset of [-2.5,2.5])trailStroke(c,[[0,trackY(0)+offset],[880,trackY(880)+offset]],1.5,'#d9dede');
+      const front=88+t*704;
+      for(let i=3;i>=0;i--){
+        const x=front-i*41,y=trackY(x);
+        c.fillStyle=i===0?'#a94e41':'#a48452';c.fillRect(x,y-18,36,13);
+        c.fillStyle=i===0?'#365668':'#d9b977';c.fillRect(x+4,y-23,i===0?14:28,7);
+        trailOval(c,x+8,y-3,4,4,'#26333a');trailOval(c,x+28,y-3,4,4,'#26333a');
+      }
+      for(let i=0;i<28;i++){
+        const x=445+(i*97+t*50)%435,y=(i*61+t*115)%270;
+        c.globalAlpha=snow*.72;trailOval(c,x,y,1.3,1.3,'#fffaf4');
+      }
+      c.globalAlpha=1;
+      return;
+    }
     for(let i=0;i<7;i++){
       const x=i*143-30,peak=62+(i*43)%94;
       trailShape(c,[[x-80,233],[x+28,peak],[x+153,233]],i%2?'#60798c':'#7c929b');
