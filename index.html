@@ -266,7 +266,7 @@ html.app-fits-screen #crew .crew-button canvas{width:min(100%,calc(var(--game-vh
 }
 
 .language-picker{
-  position:absolute;z-index:1;top:clamp(10px,2.8vw,28px);left:clamp(10px,2.8vw,28px);
+  position:absolute;z-index:1;top:clamp(10px,2.8vw,28px);right:calc(clamp(10px,2.8vw,28px) + 52px);
   display:flex;gap:3px;padding:3px;border:1px solid #e2c98d8c;border-radius:11px;background:#183027dc
 }
 .language-picker button{min-height:35px;min-width:47px;padding:4px 6px;text-align:center;color:#f5e7cc;font-size:.82rem}
@@ -407,6 +407,7 @@ html.app-fits-screen #start.center-button{padding-inline:27px}
   <div class="language-picker" role="group" aria-label="Idioma" data-en-aria-label="Language">
     <button type="button" id="lang-pt" lang="pt-BR" aria-pressed="true">PT-BR</button>
     <button type="button" id="lang-en" lang="en" aria-pressed="false">ENG</button>
+    <button type="button" id="lang-es" lang="es" aria-pressed="false">ES</button>
   </div>
   <button type="button" id="menu-sound" aria-label="Som ligado" data-en-aria-label="Sound on" aria-pressed="true" title="Ligar ou desligar o som" data-en-title="Toggle sound">🔊</button>
   <div class="hero-content">
@@ -656,10 +657,218 @@ const english={
   "Um trem entrou na plataforma errada. Confira os números antes de avançar.": "A train entered the wrong platform. Check the numbers before advancing.",
   "Todos os trens chegaram em ": "All trains arrived in "
 };
+const spanish={
+  "Viajar ao próximo mapa": "Viajar al siguiente mapa",
+  "Ver epílogo": "Ver epílogo",
+  "Toque em ⏩ para avançar vários turnos com os sinais e as chaves como estão. Uma rota errada ainda pode causar colisão ou levar à plataforma errada.": "Pulsa ⏩ para avanzar varios turnos con la configuración actual de señales y desvíos. Una ruta incorrecta puede provocar una colisión o llevarte al andén equivocado.",
+  "Primeiro cruzamento": "Primer cruce",
+  "Ramais da colheita": "Ramales de la cosecha",
+  "Entrada da cidade": "Entrada a la ciudad",
+  "Bairro ferroviário": "Barrio ferroviario",
+  "Pátio dos silos": "Patio de silos",
+  "Distrito industrial": "Distrito industrial",
+  "Chegada ao cais": "Llegada al muelle",
+  "Entre armazéns": "Entre almacenes",
+  "Terminal do estuário": "Terminal del estuario",
+  "Cais industrial": "Muelle industrial",
+  "Porto de exportação": "Puerto de exportación",
+  "Tutorial": "Tutorial",
+  "Campo": "Campo",
+  "Cidade": "Ciudad",
+  "Terminal de grãos": "Terminal de granos",
+  "Cidade industrial": "Ciudad industrial",
+  "Porto": "Puerto",
+  "Porto fluvial": "Puerto fluvial",
+  "Porto industrial": "Puerto industrial",
+  "Grande porto graneleiro": "Puerto cerealero de exportación",
+  "CAMPO": "CAMPO",
+  "CIDADE": "CIUDAD",
+  "PORTO": "PUERTO",
+  "Fase ": "Nivel ",
+  "Plataforma ": "Andén ",
+  "Chave ": "Desvío ",
+  "Sinal ": "Señal ",
+  "Sinal Norte": "Señal norte",
+  "Sinal Sul": "Señal sur",
+  "Descarregando": "Descargando",
+  "Carregando": "Cargando",
+  " em ": " en ",
+  " turnos": " turnos",
+  " concluídas": " completados",
+  " até ": " hasta ",
+  "Disponível": "Disponible",
+  "Tutorial pulado": "Tutorial omitido",
+  "Bloqueada": "Bloqueado",
+  " · Ainda não concluída": " · Sin completar",
+  " estrela": " estrella",
+  " estrelas": " estrellas",
+  "Turno ": "Turno ",
+  "Verde": "Verde",
+  "Vermelho": "Rojo",
+  "Som ligado": "Sonido activado",
+  "Som desligado": "Sonido desactivado",
+  "Maquinista triste, chorando": "El maquinista está triste y llora",
+  "Maquinista fazendo um sinal de polegar para baixo": "El maquinista señala con el pulgar hacia abajo",
+  "Maquinista fazendo um joinha discreto": "El maquinista levanta discretamente el pulgar",
+  "Maquinista sorrindo, acenando e dando um joinha": "El maquinista sonríe, saluda y levanta el pulgar",
+  "Objetivo": "Objetivo",
+  "Turnos e segurança": "Turnos y seguridad",
+  "Como ganhar estrelas": "Cómo ganar estrellas",
+  "Gestos no 3D": "Gestos en 3D",
+  "Controles": "Controles",
+  "Dicas": "Pistas",
+  "Reiniciar fase": "Reiniciar nivel",
+  "O botão ↻ Reiniciar volta ao turno zero. Ele fica disponível após o tutorial. Toque em Continuar.": "El botón ↻ Reiniciar te devuelve al turno cero. Estará disponible después del tutorial. Pulsa Continuar.",
+  "Toque em Dica se ficar em dúvida. Ela destaca um único próximo comando. Experimente o botão agora.": "Pulsa Pista si tienes dudas. La pista señala una sola acción. Prueba el botón ahora.",
+  "Siga o botão destacado para completar este passo do tutorial.": "Usa el botón resaltado para completar este paso del tutorial.",
+  "Toque no botão amarelo para avançar um turno.": "Pulsa el botón amarillo para avanzar un turno.",
+  "Ajuste ": "Pon ",
+  " para ": " en ",
+  "abrir": "abierta",
+  "fechar": "cerrada",
+  "Não há uma rota segura a partir destas posições. Recomece a fase para tentar outra sequência.": "No hay una ruta segura desde estas posiciones. Reinicia el nivel para probar otra secuencia.",
+  "Não foi possível encontrar uma dica para esta posição. Confira os sinais e as rotas antes de avançar.": "No se encontró ninguna pista para esta posición. Revisa las señales y las rutas antes de avanzar.",
+  "Chegada ao pátio": "Llegada al patio",
+  "Manobras · ": "Maniobras · ",
+  " de ": " de ",
+  "Os trens estão chegando. Assim que pararem, vamos encaminhá-los aos terminais.": "Los trenes están llegando. Cuando se detengan, los enviaremos a sus terminales.",
+  "Os trens estão em movimento.": "Los trenes están en movimiento.",
+  "A alavanca move as agulhas até a nova rota encaixar.": "La palanca mueve las agujas hasta encajarlas en la nueva ruta.",
+  "Leve cada trem à plataforma do mesmo número. Use os semáforos para segurar ou liberar os trens e as chaves para escolher o caminho.": "Lleva cada tren al andén de su mismo número. Usa las señales para detener o liberar los trenes y los desvíos para elegir el camino.",
+  "Ajuste os controles antes de tocar no ▶ amarelo. Cada toque avança um turno e move os trens liberados. Colisão ou plataforma errada dá 0 estrelas.": "Ajusta los controles antes de pulsar el botón amarillo ▶. Cada pulsación avanza un turno y mueve los trenes liberados. Si hay una colisión o llegas al andén equivocado, obtendrás 0 estrellas.",
+  "Nesta fase, vença em 6 turnos para ganhar 3 estrelas, em 7 ou 8 para ganhar 2, ou em 9 ou mais para ganhar 1. As metas mudam por fase e aparecem no mapa.": "Completa este nivel en 6 turnos para ganar 3 estrellas, en 7 u 8 para ganar 2, o en 9 o más para ganar 1. Las metas cambian según el nivel y aparecen en el mapa.",
+  "Toque em 2D para manobrar por dois turnos com o pátio visto de cima. A partir da fase 2, você pode escolher entre 2D e 3D.": "Pulsa 2D para hacer dos turnos con una vista cenital del patio. A partir del nivel 2 puedes elegir entre 2D y 3D.",
+  "Você fez dois turnos em 2D. Agora toque em 3D para terminar o tutorial em perspectiva.": "Has jugado dos turnos en 2D. Pulsa 3D para terminar el tutorial en perspectiva.",
+  "Você também pode usar os dedos para navegar no 3D. Arraste com um dedo para mover a câmera. Com dois dedos, deslize para girar ou inclinar e faça uma pinça para ajustar o zoom.": "También puedes navegar por la vista 3D con los dedos. Arrastra con un dedo para mover la cámara. Con dos, desliza para girar o inclinar y pellizca para ajustar el zoom.",
+  "As setas curvas ⟲ e ⟳ giram a câmera. Experimente uma delas. Se tocar num trem, você pode girar ao redor dele.": "Las flechas curvas ⟲ y ⟳ giran la cámara. Prueba una de ellas. Toca un tren para girar a su alrededor.",
+  "Toque em ↑ ou ↓ para elevar ou abaixar o ângulo da câmera.": "Pulsa ↑ o ↓ para subir o bajar el ángulo de la cámara.",
+  "Use + e − para aproximar ou afastar. No celular, a pinça com dois dedos também funciona.": "Usa + y − para acercar o alejar la vista. En el móvil también puedes pellizcar con dos dedos.",
+  "Toque em ⌂ para voltar à câmera principal do 3D.": "Pulsa ⌂ para volver a la vista principal en 3D.",
+  "Toque no alto-falante para alternar o som do jogo.": "Pulsa el altavoz para activar o desactivar el sonido.",
+  "Toque novamente no alto-falante para voltar à configuração anterior.": "Pulsa de nuevo el altavoz para volver al ajuste anterior.",
+  "O botão ‹ Mapa, no canto superior esquerdo, volta ao mapa ferroviário. Toque em Continuar para começar as manobras.": "El botón ‹ Mapa de la esquina superior izquierda te lleva al mapa ferroviario. Pulsa Continuar para empezar las maniobras.",
+  "Vamos levar cada trem à plataforma do mesmo número. Toque na alavanca A destacada para desviar o trem 1.": "Llevemos cada tren a su andén. Pulsa la palanca A resaltada para encaminar el tren 1.",
+  "A chave A aponta para a plataforma 1. Toque no semáforo do trem 2 para pôr no verde. O do trem 3 fica vermelho.": "El desvío A apunta al andén 1. Pon en verde la señal del tren 2. Deja en rojo la señal del tren 3.",
+  "O marcador ▶ com número mostra onde cada trem vai parar no próximo turno. Toque no botão ▶ amarelo para avançar.": "El marcador ▶ con un número muestra dónde se detendrá cada tren en el próximo turno. Pulsa el botón amarillo ▶ para avanzar.",
+  "O trem 2 está no cruzamento e vai sair no próximo turno. Agora toque no semáforo do trem 3 para liberá-lo.": "El tren 2 está en el cruce y saldrá el próximo turno. Pulsa la señal del tren 3 para liberarlo.",
+  "Toque em ▶. O trem 2 vai para a chave A e o trem 3 entra no cruzamento.": "Pulsa ▶. El tren 2 irá al desvío A y el tren 3 entrará en el cruce.",
+  "Toque na alavanca A para direcionar os trens 2 e 3 à chave B.": "Pulsa la palanca A para dirigir los trenes 2 y 3 hacia el desvío B.",
+  "Toque em ▶ para levar o trem 2 até a chave B.": "Pulsa ▶ para llevar el tren 2 al desvío B.",
+  "Toque na alavanca B para apontar para a plataforma 2.": "Pulsa la palanca B para dirigir el tren al andén 2.",
+  "Toque em ▶ para o trem 2 entrar na via da plataforma 2.": "Pulsa ▶ para que el tren 2 entre en la vía del andén 2.",
+  "O trem 3 chegou à chave B. Toque na alavanca B para apontar para a plataforma 3.": "El tren 3 ha llegado al desvío B. Pulsa la palanca B para dirigirlo al andén 3.",
+  "Toque em ▶. O trem 2 vai estacionar e o trem 3 entra na sua via.": "Pulsa ▶. El tren 2 se estacionará y el tren 3 entrará en su vía.",
+  "Falta só o trem 3. Toque em ▶ mais uma vez para terminar em seis turnos e ganhar três estrelas!": "Solo queda el tren 3. Pulsa ▶ una vez más para terminar en seis turnos y ganar tres estrellas.",
+  "Os trens 2 e 3 aguardam seus próprios semáforos.": "Los trenes 2 y 3 esperan en sus propias señales.",
+  "Leve cada trem à plataforma do mesmo número.": "Lleva cada tren al andén de su mismo número.",
+  " trens nas plataformas certas.": " trenes en sus andenes.",
+  "Colisão. Dois trens tentaram ocupar o mesmo trecho.": "Colisión. Dos trenes intentaron ocupar el mismo tramo de vía.",
+  "Um trem entrou na plataforma errada. Confira os números antes de avançar.": "Un tren entró en el andén equivocado. Revisa los números antes de avanzar.",
+  "Todos os trens chegaram em ": "Todos los trenes llegaron en ",
+  "Colinas do trigo": "Colinas del trigo",
+  "Anel urbano": "Circunvalación urbana",
+  "Margem do estuário": "Orilla del estuario",
+  "Porto de Exportação": "Puerto de exportación",
+  "Cais do Sal": "Muelle de la Sal",
+  "Cidade do Oásis": "Ciudad del Oasis",
+  "Rota das Dunas": "Ruta de las Dunas",
+  "Vila Alpina": "Pueblo alpino",
+  "Geleira Azul": "Glaciar Azul",
+  "Observatório do Cume": "Observatorio de la Cumbre",
+  "Pomar da Linha Norte": "Huerto de la Línea Norte",
+  "Estrada da Colheita": "Camino de la Cosecha",
+  "Cooperativa Rural": "Cooperativa rural",
+  "Ramais do Vale": "Ramales del valle",
+  "Armazéns da Colheita": "Almacenes de la cosecha",
+  "Travessia do Rio": "Cruce del río",
+  "Cooperativa dos Silos": "Cooperativa de los silos",
+  "Entrada da Cidade": "Entrada a la ciudad",
+  "Terminal de Exportação": "Terminal de exportación",
+  "Do Campo ao Cais": "Del campo al muelle",
+  "Do Sal às Dunas": "De la sal a las dunas",
+  "Além da Linha de Neve": "Más allá de la nieve",
+  "Dificuldade ": "Dificultad ",
+  ", com ": ", con ",
+  " plataformas": " andenes",
+  "A carga segue pelo mar": "La carga cruza el mar",
+  "A carga segue para as montanhas": "La carga rumbo a las montañas",
+  "O sinal além do gelo": "La señal más allá del hielo",
+  "Voltar ao mapa": "Volver al mapa",
+  "Abrir próximo mapa": "Abrir el siguiente mapa",
+  "Próxima Fase": "Siguiente nivel"
+};
+const spanishUI={
+  "Turn your phone sideways": "Gira el teléfono en horizontal",
+  "The game starts in landscape mode. Turn on auto-rotate if needed.": "El juego se inicia en horizontal. Activa la rotación automática si es necesario.",
+  "Language": "Idioma",
+  "Sound on": "Sonido activado",
+  "Toggle sound": "Activar o desactivar el sonido",
+  "Rail": "Patio de",
+  "Yard": "Maniobras",
+  "Start game": "Iniciar juego",
+  "Dev Mode": "Modo de desarrollo",
+  "Who will drive the trains?": "¿Quién conducirá los trenes?",
+  "Male train driver, light skin tone": "Maquinista, hombre de piel clara",
+  "Male train driver, medium skin tone": "Maquinista, hombre de piel morena",
+  "Male train driver, dark skin tone": "Maquinista, hombre de piel oscura",
+  "Female train driver, light skin tone": "Maquinista, mujer de piel clara",
+  "Female train driver, medium skin tone": "Maquinista, mujer de piel morena",
+  "Female train driver, dark skin tone": "Maquinista, mujer de piel oscura",
+  "Back to menu": "Volver al menú",
+  "Railway map": "Mapa ferroviario",
+  "Change driver": "Cambiar de maquinista",
+  "Driver": "Maquinista",
+  "Maps": "Mapas",
+  "Map 1": "Mapa 1",
+  "Map 2": "Mapa 2",
+  "Map 3": "Mapa 3",
+  "Campaign stops": "Paradas de la campaña",
+  "Navigate levels": "Navegar entre niveles",
+  "Previous level": "Nivel anterior",
+  "Next level": "Siguiente nivel",
+  "Play level": "Jugar nivel",
+  "Play or skip the tutorial?": "¿Jugar u omitir el tutorial?",
+  "Play tutorial": "Jugar al tutorial",
+  "Skip tutorial": "Omitir tutorial",
+  "Skip the tutorial?": "¿Omitir el tutorial?",
+  "The tutorial explains important controls, signals and scoring. If you skip it, you get three stars on Level 1 and go straight to Level 2.": "El tutorial explica los controles, las señales y la puntuación. Si lo omites, consigues tres estrellas en el nivel 1 y pasas directamente al nivel 2.",
+  "Back": "Volver",
+  "Skip and play Level 2": "Omitir y jugar el nivel 2",
+  "Back to map": "Volver al mapa",
+  "‹ Map": "‹ Mapa",
+  "View mode": "Modo de vista",
+  "Hint": "Pista",
+  "Continuous dispatch": "Avance continuo",
+  "⏩ Run route": "⏩ Avance continuo",
+  "Restart level": "Reiniciar nivel",
+  "Restart": "Reiniciar",
+  "Continue": "Continuar",
+  "Yard camera": "Cámara del patio",
+  "Zoom out": "Alejar",
+  "Zoom in": "Acercar",
+  "Reset the camera to its starting view": "Restablecer la vista inicial de la cámara",
+  "Reset camera": "Restablecer cámara",
+  "Rail yard with three platforms and separate signals for trains 2 and 3": "Patio ferroviario con tres andenes y señales independientes para los trenes 2 y 3",
+  "Play again": "Volver a jugar",
+  "Advance turn": "Avanzar un turno",
+  "Tilt and rotate the camera": "Inclinar y girar la cámara",
+  "Raise the view": "Elevar la vista",
+  "Lower the view": "Bajar la vista",
+  "Rotate left": "Girar a la izquierda",
+  "Rotate right": "Girar a la derecha",
+  "Trains waiting": "Trenes en espera",
+  "Set at least one train’s signal to green to move on.": "Pon al menos una señal en verde para continuar.",
+  "OK": "Entendido",
+  "Password": "Contraseña",
+  "Incorrect password.": "Contraseña incorrecta.",
+  "Cancel": "Cancelar",
+  "Enter": "Entrar"
+};
 const languageKey='patio-de-manobras.language';
 let language='pt';
-try{if(localStorage.getItem(languageKey)==='en')language='en';}catch{}
-const tr=value=>language==='en'?(english[value]??value):value;
+try{const saved=localStorage.getItem(languageKey);if(saved==='en'||saved==='es')language=saved;}catch{}
+const tr=value=>(language==='en'?english:language==='es'?spanish:null)?.[value]??value;
+const uiText=(original,en)=>language==='en'?en:language==='es'?(spanishUI[en]??original):original;
 const controlText=value=>value.startsWith('Chave ')?tr('Chave ')+value.slice(6):
   /^Sinal \d/.test(value)?tr('Sinal ')+value.slice(6):tr(value);
 const originals=new WeakMap();
@@ -669,12 +878,13 @@ function applyLanguage(){
       title:node.dataset.enTitle?node.getAttribute('title'):null,
       label:node.dataset.enAriaLabel?node.getAttribute('aria-label'):null});
     const original=originals.get(node);
-    if(original.text!==null)node.textContent=language==='en'?node.dataset.en:original.text;
-    if(original.title!==null)node.setAttribute('title',language==='en'?node.dataset.enTitle:original.title);
-    if(original.label!==null)node.setAttribute('aria-label',language==='en'?node.dataset.enAriaLabel:original.label);
+    if(original.text!==null)node.textContent=uiText(original.text,node.dataset.en);
+    if(original.title!==null)node.setAttribute('title',uiText(original.title,node.dataset.enTitle));
+    if(original.label!==null)node.setAttribute('aria-label',uiText(original.label,node.dataset.enAriaLabel));
   }
-  document.documentElement.lang=language==='en'?'en':'pt-BR';
-  document.title=language==='en'?'Rail Yard':'Pátio de Manobras';
+  document.documentElement.lang=language==='pt'?'pt-BR':language;
+  document.title=language==='en'?'Rail Yard':language==='es'?'Patio de Maniobras':'Pátio de Manobras';
+  el('lang-es').setAttribute('aria-pressed',String(language==='es'));
   el('lang-en').setAttribute('aria-pressed',String(language==='en'));
   el('lang-pt').setAttribute('aria-pressed',String(language==='pt'));
 }
@@ -1046,7 +1256,7 @@ function selectNetwork(index,savedNetwork){
   townRoads=planRoads();roadCrossings=planCrossings();placeSignals(network.signals);themedObjects=themeObjects();terminalSilos=planTerminalSilos();stationLayouts=planStationLayouts();makeScenery();addCrossingDecks();groundBatches=groupGround();buildBuildings();
   installControls();
   el('level-title').textContent=tr('Fase ')+(index+1)+' · '+phaseTitle(campaign[index]);
-  el('yard').setAttribute('aria-label',tr('Fase ')+(index+1)+', '+phaseTitle(campaign[index])+(language==='en'?', with ':', com ')+goals.length+(language==='en'?' platforms':' plataformas'));
+  el('yard').setAttribute('aria-label',tr('Fase ')+(index+1)+', '+phaseTitle(campaign[index])+(language==='en'?', with ':tr(', com '))+goals.length+(language==='en'?' platforms':tr(' plataformas')));
 }
 
 let state, animation, histories, switchMotion, approach, arrivalShown=false;
@@ -1491,8 +1701,8 @@ function refreshTrail(){
   el('trail-prev').disabled=trailStop===0;
   el('trail-next').disabled=!unlocked(trailStop+1)||trailStop>=campaign.length-1;
   const world=worlds[activeWorld];
-  el('world-title').textContent=(language==='en'?world.en:world.title)+' · '+(activeWorld+1)+'/5';
-  el('world-title').title=(language==='en'?'Difficulty ':'Dificuldade ')+(activeWorld+1)+'/5';
+  el('world-title').textContent=(language==='en'?world.en:tr(world.title))+' · '+(activeWorld+1)+'/5';
+  el('world-title').title=(language==='en'?'Difficulty ':tr('Dificuldade '))+(activeWorld+1)+'/5';
   el('world-title').dataset.mode=devMode?'dev':'normal';
   el('trail-progress').textContent=devMode?'DEV':campaign.slice(world.start,world.start+world.count).filter((_,i)=>progress[levelKey(world.start+i)]).length+'/'+world.count+tr(' concluídas');
   worlds.forEach(({start},i)=>{
@@ -3577,8 +3787,8 @@ function showVoyage(from){
     ['A carga segue para as montanhas','The cargo heads for the mountains'],
     ['O sinal além do gelo','The signal beyond the ice']
   ];
-  el('voyage-title').textContent=titles[from][language==='en'?1:0];
-  el('voyage-next').textContent=language==='en'?(from===2?'Back to map':'Open next map'):(from===2?'Voltar ao mapa':'Abrir próximo mapa');
+  el('voyage-title').textContent=language==='en'?titles[from][1]:tr(titles[from][0]);
+  el('voyage-next').textContent=language==='en'?(from===2?'Back to map':'Open next map'):tr(from===2?'Voltar ao mapa':'Abrir próximo mapa');
   dialog.showModal();
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,start=performance.now();
   el('voyage-next').onclick=()=>{
@@ -3847,6 +4057,7 @@ el('camera-reset').onclick=()=>{
 };
 el('lang-pt').onclick=()=>setLanguage('pt');
 el('lang-en').onclick=()=>setLanguage('en');
+el('lang-es').onclick=()=>setLanguage('es');
 applyLanguage();
 selectNetwork(0);
 updateSoundButtons();
