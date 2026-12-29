@@ -579,7 +579,7 @@ const english={
   "Sinal ": "Signal ",
   "Sinal Norte": "North Signal",
   "Sinal Sul": "South Signal",
-  "Carregando grãos": "Loading grain",
+  "Descarregando": "Unloading",
   " em ": " in ",
   " turnos": " turns",
   " concluídas": " completed",
@@ -2058,7 +2058,7 @@ function drawGrainLoad(project,frames){
       circle(sx,sy,is3D?clamp(mapCamera.zoom*.9,.8,2.5):1.25,j%2?'#f6d177':'#ddae4e');
     }
     const [sx,sy]=is3D?project([chuteX,y,65]):[chuteX,y-62];
-    text(tr('Carregando grãos'),sx,sy,13,'#ffe39b');
+    text(tr('Descarregando'),sx,sy,13,'#ffe39b');
   }
 }
 function pine(x,y,r){
@@ -3542,7 +3542,7 @@ el('try-again').onclick=()=>startLevel(currentLevel);
 function showVoyage(from){
   const dialog=el('voyage'),canvas=el('voyage-art'),c=canvas.getContext('2d');
   const titles=[
-    ['O grão cruza o mar','The grain crosses the sea'],
+    ['A carga cruza o mar','The cargo crosses the sea'],
     ['A última subida para a neve','The climb to the snowline'],
     ['O sinal além do gelo','The signal beyond the ice']
   ];
