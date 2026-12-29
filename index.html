@@ -385,15 +385,6 @@ html.app-fits-screen #start.center-button{padding-inline:27px}
 .world-stars{font-size:clamp(7px,4.4cqh,11px)}
 .world-lock{scale:.72;transform-origin:bottom right}
 #world-tabs button[aria-pressed="true"]{background:#efd285;color:#262a20}
-#start-dev{border-color:#bdae86;background:#22352c;color:#fff0c2;text-align:center;font-weight:750}
-#start-dev:hover{background:#395244}
-#dev-dialog{width:min(340px,92vw);max-height:92dvh;overflow:auto;background:#233b30;color:#fff2cb;border:2px solid #ac9066;border-radius:14px;padding:12px 16px}
-#dev-dialog::backdrop{background:#101c17ce}
-#dev-title{margin:0 0 6px;font-size:1.2rem}
-#dev-password{display:block;width:100%;margin:3px 0 8px;padding:5px 8px;background:#14271e;color:#fff1cc;border:1px solid #cbb58a;border-radius:6px;font:inherit}
-#dev-error{color:#ffb0a3}
-#dev-dialog button{min-height:34px;text-align:center}
-#dev-enter{background:#e9ca83;color:#252b20}
 </style>
 <div id="rotate-gate" role="dialog" aria-modal="true" aria-labelledby="rotate-title" hidden>
   <div class="rotate-card">
@@ -414,7 +405,6 @@ html.app-fits-screen #start.center-button{padding-inline:27px}
     <h1 id="menu-title"><span class="hero-title-line" data-en="Rail">Pátio de</span><span data-en="Yard">Manobras</span></h1>
     <div class="menu-actions">
       <button type="button" id="start" class="primary center-button"><span data-en="Start game">Iniciar jogo</span><span class="button-icon" aria-hidden="true">▶</span></button>
-      <button type="button" id="start-dev" data-en="Dev Mode">Modo Dev</button>
     </div>
   </div>
 </section>
@@ -530,18 +520,6 @@ html.app-fits-screen #start.center-button{padding-inline:27px}
   <h2 id="voyage-title"></h2>
   <canvas id="voyage-art" width="880" height="300" aria-hidden="true"></canvas>
   <button id="voyage-next" type="button" data-en="Continue">Continuar</button>
-</dialog>
-<dialog id="dev-dialog" aria-labelledby="dev-title">
-  <form id="dev-form">
-    <h2 id="dev-title" data-en="Dev Mode">Modo Dev</h2>
-    <label for="dev-password" data-en="Password">Senha</label>
-    <input type="password" id="dev-password" required autofocus autocomplete="off" autocapitalize="none" spellcheck="false">
-    <p id="dev-error" role="alert" data-en="Incorrect password." hidden>Senha incorreta.</p>
-    <div class="skip-actions">
-      <button type="button" id="dev-cancel" data-en="Cancel">Cancelar</button>
-      <button type="submit" id="dev-enter" data-en="Enter">Entrar</button>
-    </div>
-  </form>
 </dialog>
 </main>
 <script>
@@ -806,7 +784,6 @@ const spanishUI={
   "Rail": "Patio de",
   "Yard": "Maniobras",
   "Start game": "Iniciar juego",
-  "Dev Mode": "Modo de desarrollo",
   "Who will drive the trains?": "¿Quién conducirá los trenes?",
   "Male train driver, light skin tone": "Maquinista, hombre de piel clara",
   "Male train driver, medium skin tone": "Maquinista, hombre de piel morena",
@@ -859,8 +836,6 @@ const spanishUI={
   "Trains waiting": "Trenes en espera",
   "Set at least one train’s signal to green to move on.": "Pon al menos una señal en verde para continuar.",
   "OK": "Entendido",
-  "Password": "Contraseña",
-  "Incorrect password.": "Contraseña incorrecta.",
   "Cancel": "Cancelar",
   "Enter": "Entrar"
 };
@@ -1240,7 +1215,7 @@ let network=networks[0],nodes=network.nodes,tracks=network.tracks,goals=network.
 let approachRoutes=network.approaches,approachDuration=Math.max(...approachRoutes.map(route=>route.delay+route.time));
 let controls=[...network.levers,...network.signals];
 function levelKey(index){return index===0?'firstCrossing':index<30?'level'+(index+1):'campaign90-'+(index+1);}
-function unlocked(index){return Boolean(campaign[index])&&(devMode||index===0||Boolean(progress[levelKey(index)]||progress[levelKey(index-1)]));}
+function unlocked(index){return Boolean(campaign[index])&&(index===0||Boolean(progress[levelKey(index)]||progress[levelKey(index-1)]));}
 function layoutTheme(){return campaign[currentLevel].theme;}
 function selectNetwork(index,savedNetwork){
   currentLevel=index;
@@ -1385,7 +1360,7 @@ function playTrainSound(duration,arrival,loading){
   if(loading)noise(duration+.16,.54,'highpass',1950,.055);
 }
 const progressKey='patio-de-manobras.progress.v1';
-let devMode=false,progress={};
+let progress={};
 try{progress=JSON.parse(localStorage.getItem(progressKey))||{};}catch{}
 function starTargets(spec){return [spec.best,spec.medium??spec.best+2];}
 function starCount(turns){
@@ -1394,7 +1369,7 @@ function starCount(turns){
 }
 function starsLabel(count){return count+tr(count===1?' estrela':' estrelas');}
 function saveVictory(){
-  if(devMode||state.result!=='win')return;
+  if(state.result!=='win')return;
   const key=levelKey(currentLevel),best=progress[key];
   const stars=starCount(state.turn);
   if(best&&(best.stars>stars||(!best.skipped&&best.stars===stars&&best.turns<=state.turn)))return;
@@ -1703,14 +1678,13 @@ function refreshTrail(){
   const world=worlds[activeWorld];
   el('world-title').textContent=(language==='en'?world.en:tr(world.title))+' · '+(activeWorld+1)+'/5';
   el('world-title').title=(language==='en'?'Difficulty ':tr('Dificuldade '))+(activeWorld+1)+'/5';
-  el('world-title').dataset.mode=devMode?'dev':'normal';
-  el('trail-progress').textContent=devMode?'DEV':campaign.slice(world.start,world.start+world.count).filter((_,i)=>progress[levelKey(world.start+i)]).length+'/'+world.count+tr(' concluídas');
+  el('trail-progress').textContent=campaign.slice(world.start,world.start+world.count).filter((_,i)=>progress[levelKey(world.start+i)]).length+'/'+world.count+tr(' concluídas');
   worlds.forEach(({start},i)=>{
     el('world-'+i).disabled=!unlocked(start);
     el('world-'+i).setAttribute('aria-pressed',String(i===activeWorld));
   });
-  el('trail-prev').disabled=devMode?trailStop===0:trailStop===world.start;
-  el('trail-next').disabled=devMode?trailStop===campaign.length-1:trailStop>=world.start+world.count-1||!unlocked(trailStop+1);
+  el('trail-prev').disabled=trailStop===world.start;
+  el('trail-next').disabled=trailStop>=world.start+world.count-1||!unlocked(trailStop+1);
   for(let i=world.start;i<world.start+world.count;i++){
     el('level-'+(i+1)).setAttribute('aria-pressed',String(i===trailStop));
   }
@@ -3596,7 +3570,6 @@ if(typeof screen!=='undefined')screen.orientation?.addEventListener?.('change',u
 const sessionKey='patio-de-manobras.session.v3';
 const recoveryKey='patio-de-manobras.recovery.v3';
 function rememberSession(screen){
-  if(devMode)return;
   const saved={screen,crew:selectedCrew,tone:selectedTone,stop:trailStop};
   if(screen==='game' && state){
     saved.game={
@@ -3684,14 +3657,13 @@ function openTrail(from=null,to=null){
 for(const [i,world] of worlds.entries()){
   el('world-'+i).onclick=()=>{
     if(activeWorld===i||!unlocked(world.start))return;
-    openTrail(devMode?world.start:Math.min(furthestStop(),world.start+world.count-1));
+    openTrail(Math.min(furthestStop(),world.start+world.count-1));
   };
 }
 function stepTrail(delta){
   const destination=trailStop+delta;
   if(!unlocked(destination))return;
-  if(devMode && worldFor(destination)!==activeWorld)openTrail(destination);
-  else travelTo(destination);
+  travelTo(destination);
 }
 el('trail-prev').onclick=()=>stepTrail(-1);
 el('trail-next').onclick=()=>stepTrail(1);
@@ -3714,7 +3686,7 @@ el('ask-skip').onclick=()=>setTutorialPrompt('confirm');
 el('cancel-skip').onclick=()=>setTutorialPrompt('offer');
 el('confirm-skip').onclick=()=>{
   const best=progress.firstCrossing;
-  if(!devMode&&(!best||best.stars<3)){
+  if(!best||best.stars<3){
     progress.firstCrossing={turns:campaign[0].best,stars:3,skipped:true};
     try{localStorage.setItem(progressKey,JSON.stringify(progress));}catch{}
   }
@@ -3745,34 +3717,10 @@ function openCrew(){
   crewFrame=requestAnimationFrame(preview);
 }
 el('start').onclick=()=>{
-  devMode=false;
   trailStop=null;
   openCrew();
 };
-el('start-dev').onclick=()=>{
-  el('dev-password').value='';
-  el('dev-error').hidden=true;
-  el('dev-password').removeAttribute('aria-invalid');
-  el('dev-dialog').showModal();
-};
-el('dev-cancel').onclick=()=>el('dev-dialog').close();
-el('dev-form').onsubmit=event=>{
-  event.preventDefault();
-  const input=el('dev-password');
-  if(input.value!=='david123'){
-    el('dev-error').hidden=false;
-    input.setAttribute('aria-invalid','true');
-    input.select();
-    return;
-  }
-  input.value='';
-  el('dev-dialog').close();
-  devMode=true;
-  trailStop=0;
-  openCrew();
-};
 el('back-crew').onclick=()=>{
-  devMode=false;
   trailStop=null;
   showScreen('menu','menu');
 };
