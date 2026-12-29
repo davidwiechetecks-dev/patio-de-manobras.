@@ -258,6 +258,7 @@ html.app-fits-screen #crew .crew-button canvas{width:min(100%,calc(var(--game-vh
 .world-current #trail-targets{color:#ffda85;font-variant-numeric:tabular-nums}
 
 #menu{position:relative}
+#menu:focus{outline:none}
 #menu-sound{
   position:absolute;right:clamp(10px,2.8vw,28px);top:clamp(10px,2.8vw,28px);
   min-width:44px;min-height:44px;text-align:center;padding:5px 7px;
@@ -397,14 +398,14 @@ html.app-fits-screen #start.center-button,html.app-fits-screen #trail-play.cente
   </div>
 </div>
 <main id="app">
-<section class="menu-card cover" id="menu">
+<section class="menu-card cover" id="menu" tabindex="-1" aria-labelledby="menu-title">
   <div class="language-picker" role="group" aria-label="Idioma" data-en-aria-label="Language">
     <button type="button" id="lang-pt" lang="pt-BR" aria-pressed="true">PT-BR</button>
     <button type="button" id="lang-en" lang="en" aria-pressed="false">ENG</button>
   </div>
   <button type="button" id="menu-sound" aria-label="Som ligado" data-en-aria-label="Sound on" aria-pressed="true" title="Ligar ou desligar o som" data-en-title="Toggle sound">🔊</button>
   <div class="hero-content">
-    <h1><span class="hero-title-line" data-en="Rail">Pátio de</span><span data-en="Yard">Manobras</span></h1>
+    <h1 id="menu-title"><span class="hero-title-line" data-en="Rail">Pátio de</span><span data-en="Yard">Manobras</span></h1>
     <div class="menu-actions">
       <button type="button" id="start" class="primary center-button"><span data-en="Start game">Iniciar jogo</span><span class="button-icon" aria-hidden="true">▶</span></button>
       <button type="button" id="start-dev" data-en="Dev Mode">Modo Dev</button>
@@ -3338,7 +3339,7 @@ function updateGameLayout(){
       arrivalShown=true;startApproach();
     }
     const target=!game.hidden?(currentLevel===0?(activeCameraLesson()?.targets[0]||guideSteps[guideIndex]?.[0]||'back-game'):'step'):
-      !el('levels').hidden?trailFocus():!el('crew').hidden?'crew':'start';
+      !el('levels').hidden?trailFocus():!el('crew').hidden?'crew':'menu';
     el(target).focus({preventScroll:true});
   }
 }
@@ -3526,7 +3527,7 @@ el('dev-form').onsubmit=event=>{
 el('back-crew').onclick=()=>{
   devMode=false;
   trailStop=null;
-  showScreen('menu','start');
+  showScreen('menu','menu');
 };
 for(const {person,tone,id} of portraits){
   el('crew-'+id).onclick=()=>{selectedCrew=person;selectedTone=tone;openTrail();};
