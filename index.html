@@ -272,14 +272,19 @@ html.app-fits-screen #crew .crew-button canvas{width:min(100%,calc(var(--game-vh
 .language-picker button{min-height:35px;min-width:47px;padding:4px 6px;text-align:center;color:#f5e7cc;font-size:.82rem}
 .language-picker button[aria-pressed="true"]{color:#29271d;background:#ffdf9c;border-color:#ffdf9c;font-weight:800}
 .cover .hero-content h1 .hero-title-line{color:inherit}
-#start.center-button,#trail-play.center-button,#guide-continue.center-button{
+#start.center-button,#guide-continue.center-button{
   position:relative;display:grid;place-items:center;justify-content:stretch;padding-inline:29px;text-align:center
 }
 #start.center-button span,#trail-play.center-button span,#guide-continue.center-button span{margin:0;font-size:inherit;text-align:center}
-#start.center-button .button-icon,#trail-play.center-button .button-icon,#guide-continue.center-button .button-icon{
+#start.center-button .button-icon,#guide-continue.center-button .button-icon{
   position:absolute;right:9px;top:50%;transform:translateY(-50%);font-size:.72em
 }
-html.app-fits-screen #start.center-button,html.app-fits-screen #trail-play.center-button{padding-inline:27px}
+html.app-fits-screen #start.center-button{padding-inline:27px}
+#trail-play.center-button{
+  display:inline-flex;align-items:center;justify-content:center;gap:.55em;
+  flex:0 0 auto;padding-inline:16px;line-height:1
+}
+#trail-play.center-button .button-icon{font-size:.72em}
 .world-board,#trail-map{background:#1a3932}
 .world-node .world-number{
   position:absolute;inset:0;display:grid;place-items:center;
