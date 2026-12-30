@@ -414,12 +414,7 @@ html.app-fits-screen #start.center-button{padding-inline:27px}
 #signal-warning-title{font:inherit;font-weight:800;margin:0 0 5px}
 #signal-warning-text{margin:0 0 8px;color:inherit}
 #signal-warning button{min-height:36px;color:#252a20;background:#efd285;text-align:center}
-#departure-note{
-  position:absolute;z-index:2;right:8px;bottom:8px;
-  width:max-content;max-width:calc(50% - 38px);padding:4px 9px;border-radius:8px;
-  color:#fff1c7;background:#172820eb;font-size:clamp(10px,2vw,13px);
-  line-height:1.2;font-weight:750;pointer-events:none
-}
+
 @media(max-height:260px){#game.mobile-game[data-mode="2d"]{--rail-button:clamp(20px,9.5dvh,25px)}}
 #voyage{width:min(780px,96vw);max-height:95dvh;padding:8px 12px;border:1px solid #dcbc81;border-radius:14px;background:#152c34;color:#fff1ce;text-align:center}
 #voyage::backdrop{background:#091822db}
@@ -541,7 +536,6 @@ html.app-fits-screen #start.center-button{padding-inline:27px}
 </div>
 <div class="scene" id="scene"><canvas id="yard" width="1000" height="500" aria-label="Pátio ferroviário com três plataformas e semáforos próprios para os trens 2 e 3" data-en-aria-label="Rail yard with three platforms and separate signals for trains 2 and 3"></canvas>
 <div id="track-controls"></div>
-<div id="departure-note" hidden></div>
 <div id="hint-panel" class="hint-panel" hidden>
   <span id="hint-text" role="status" aria-live="polite"></span>
   <button type="button" id="hint-retry" data-en="Play again" hidden>Jogar de novo</button>
@@ -601,6 +595,11 @@ html.app-fits-screen #start.center-button{padding-inline:27px}
 const el=id=>document.getElementById(id);
 const ctx=el('yard').getContext('2d');
 const english={
+  "Meta varia conforme o traçado": "Target varies by layout",
+  "Abra juntos estes sinais e mantenha os demais sinais de partida fechados.": "Open these signals together and keep the other departure signals closed.",
+  "Continuar nesta dificuldade até voltar ao mapa ou ao menu.": "Keep this difficulty until you return to the map or menu.",
+  "Trecho ocupado": "Track occupied",
+  "A locomotiva e todos os vagões precisam de espaço livre. Segure os trens nos sinais até a via ficar livre.": "The locomotive and every car need clear space. Hold trains at the signals until the track is clear.",
   "A partir daqui, você pode escolher a dificuldade de cada fase.": "From here on, you can choose the difficulty of each level.",
   "Escolher dificuldade": "Choose difficulty",
   "Próxima fase": "Next level",
@@ -740,9 +739,9 @@ const english={
   "Toque no alto-falante para alternar o som do jogo.": "Tap the speaker to toggle game audio.",
   "Toque novamente no alto-falante para voltar à configuração anterior.": "Tap the speaker again to restore the previous setting.",
   "Vamos levar cada trem à plataforma do mesmo número. Toque na alavanca A destacada para desviar o trem 1.": "Let’s send each train to its matching platform. Tap the highlighted switch A lever to route Train 1.",
-  "A chave A aponta para a plataforma 1. Toque no semáforo do trem 2 para pôr no verde. O do trem 3 fica vermelho.": "Switch A points to Platform 1. Set Train 2’s signal to green. Leave Train 3’s signal red.",
+  "A chave A aponta para a plataforma 1. Toque no semáforo 1 do trem 2 para pôr no verde. O do trem 3 fica vermelho.": "Switch A points to Platform 1. Set Train 2’s Signal 1 to green. Leave Train 3’s Signal 2 red.",
   "O marcador ▶ com número mostra onde cada trem vai parar no próximo turno. Toque no botão ▶ amarelo para avançar.": "The numbered ▶ marker shows where each train will stop next turn. Tap the yellow ▶ button to advance.",
-  "O trem 2 está no cruzamento e vai sair no próximo turno. Agora toque no semáforo do trem 3 para liberá-lo.": "Train 2 is at the junction and will clear it next turn. Now tap Train 3’s signal to release it.",
+  "O trem 2 está no cruzamento e vai sair no próximo turno. Agora toque no semáforo 2 do trem 3 para liberá-lo.": "Train 2 is at the junction and will clear it next turn. Now tap Train 3’s Signal 2 to release it.",
   "Toque em ▶. O trem 2 vai para a chave A e o trem 3 entra no cruzamento.": "Tap ▶. Train 2 moves to Switch A and Train 3 enters the junction.",
   "Toque na alavanca A para direcionar os trens 2 e 3 à chave B.": "Tap lever A to send Trains 2 and 3 toward Switch B.",
   "Toque em ▶ para levar o trem 2 até a chave B.": "Tap ▶ to move Train 2 to Switch B.",
@@ -759,6 +758,11 @@ const english={
   "Todos os trens chegaram em ": "All trains arrived in "
 };
 const spanish={
+  "Meta varia conforme o traçado": "La meta varía según el trazado",
+  "Abra juntos estes sinais e mantenha os demais sinais de partida fechados.": "Abre juntas estas señales y mantén cerradas las demás señales de salida.",
+  "Continuar nesta dificuldade até voltar ao mapa ou ao menu.": "Conservar esta dificultad hasta volver al mapa o al menú.",
+  "Trecho ocupado": "Vía ocupada",
+  "A locomotiva e todos os vagões precisam de espaço livre. Segure os trens nos sinais até a via ficar livre.": "La locomotora y todos los vagones necesitan espacio libre. Detén los trenes en las señales hasta que la vía esté libre.",
   "A partir daqui, você pode escolher a dificuldade de cada fase.": "A partir de aquí, puedes elegir la dificultad de cada nivel.",
   "Escolher dificuldade": "Elegir dificultad",
   "Próxima fase": "Siguiente nivel",
@@ -897,9 +901,9 @@ const spanish={
   "Toque no alto-falante para alternar o som do jogo.": "Pulsa el altavoz para activar o desactivar el sonido.",
   "Toque novamente no alto-falante para voltar à configuração anterior.": "Pulsa de nuevo el altavoz para volver al ajuste anterior.",
   "Vamos levar cada trem à plataforma do mesmo número. Toque na alavanca A destacada para desviar o trem 1.": "Llevemos cada tren a su andén. Pulsa la palanca A resaltada para encaminar el tren 1.",
-  "A chave A aponta para a plataforma 1. Toque no semáforo do trem 2 para pôr no verde. O do trem 3 fica vermelho.": "El desvío A apunta al andén 1. Pon en verde la señal del tren 2. Deja en rojo la señal del tren 3.",
+  "A chave A aponta para a plataforma 1. Toque no semáforo 1 do trem 2 para pôr no verde. O do trem 3 fica vermelho.": "El desvío A apunta al andén 1. Pon en verde la señal 1 del tren 2. Deja en rojo la señal 2 del tren 3.",
   "O marcador ▶ com número mostra onde cada trem vai parar no próximo turno. Toque no botão ▶ amarelo para avançar.": "El marcador ▶ con un número muestra dónde se detendrá cada tren en el próximo turno. Pulsa el botón amarillo ▶ para avanzar.",
-  "O trem 2 está no cruzamento e vai sair no próximo turno. Agora toque no semáforo do trem 3 para liberá-lo.": "El tren 2 está en el cruce y saldrá el próximo turno. Pulsa la señal del tren 3 para liberarlo.",
+  "O trem 2 está no cruzamento e vai sair no próximo turno. Agora toque no semáforo 2 do trem 3 para liberá-lo.": "El tren 2 está en el cruce y saldrá el próximo turno. Pulsa la señal 2 del tren 3 para liberarlo.",
   "Toque em ▶. O trem 2 vai para a chave A e o trem 3 entra no cruzamento.": "Pulsa ▶. El tren 2 irá al desvío A y el tren 3 entrará en el cruce.",
   "Toque na alavanca A para direcionar os trens 2 e 3 à chave B.": "Pulsa la palanca A para dirigir los trenes 2 y 3 hacia el desvío B.",
   "Toque em ▶ para levar o trem 2 até a chave B.": "Pulsa ▶ para llevar el tren 2 al desvío B.",
@@ -1136,7 +1140,11 @@ for(let i=1;i<worlds[0].count;i++){
 for(const [index,spec] of campaign.entries()){
   if(index===0)continue;
   const map=worldFor(index),rank=index-worlds[map].start,count=spec.order.length;
-  const coordinated=map===0?rank>=4&&rank%4!==1:map===1?rank%5!==1:rank%6!==2;
+  spec.pattern=(index+Math.floor(index/5))%5;
+  spec.growth=index<30?Math.min(2,1.05**index):Math.min(4,2*1.05**(index-30));
+  spec.layout=spec.pattern===1||spec.pattern===3?'fan':'spine';
+  if(rank>=7&&spec.pattern===4)spec.layout='fan';
+  const coordinated=map===0?rank>=4&&rank%4!==1:map===1?rank%5!==1:(rank%6!==2||rank>=24);
   if(coordinated){
     spec.twin=true;
     spec.dispatch={
@@ -1149,26 +1157,33 @@ for(const [index,spec] of campaign.entries()){
   }else if(rank>=2){
     spec.stagger=rank%2+1;
   }
-  if(map===0&&rank>=11&&rank%5===0)spec.hold=[rank%2];
+  if(map===0&&rank>=7&&rank%3!==1){spec.twin=true;spec.hold=rank>=20&&rank%3===0?[0,1]:[rank%2];}
+  spec.crossingSignal=map===0?rank>=15&&rank%3===1:rank>=7&&rank%3!==0;
+  spec.platformSignals=map===0?0:map===1?Number(rank>=19&&rank%2===0):rank>=16?1+Number(rank>=25):Number(rank>=8&&rank%3===0);
   if(map===1&&rank>=7)spec.hold=rank>=20&&rank%2===0?[0,1]:[rank%2];
   if(map===2&&rank>=3)spec.hold=rank>=12?[0,1]:[rank%2];
   if(map===2&&rank>=8)spec.platformOrder=spec.order.map((_,i)=>(count+rank-i)%count+1);
   spec.neck=Math.max(spec.neck||0,map===0?rank>=19?1:0:map===1?1+Number(rank>=15):2+Number(rank>=18));
 }
-// Shortest winning dispatches, using the slowest supported layout of each phase.
+// Shortest safe solutions for each supported layout.
 const dispatchPar=[
-  5,4,5,6,8,7,8,7,7,8,8,7,7,8,8,
-  8,8,9,9,9,9,9,10,9,10,9,10,9,11,9,
-  9,8,10,9,10,11,9,11,9,9,9,9,9,10,9,
-  10,10,11,10,11,10,12,12,13,11,12,11,12,11,12,
-  11,14,11,14,13,11,13,14,11,12,11,13,11,13,11,
-  12,12,13,12,14,12,16,14,16,14,14,13,16,14,16
+  5,4,5,[6,5,6],[7,8,7],[6,7,7],[9,10,9],[6,6,7],[7,6,6],9,
+  [9,9,10],[6,7,6],[7,6,7],9,9,8,8,11,9,[9,8,8,9],
+  [10,9,9,10],11,9,[8,8,8,9],11,11,9,[8,9,9,10],11,9,
+  10,8,11,[9,9,9,10],[13,11,13,12],[9,9,10,10],11,10,[12,13,11,11],10,
+  11,9,11,9,[9,10,8,10],12,12,13,12,13,
+  [13,13,14,13],15,[15,14,17,14],[15,15,15,16],15,15,14,15,[16,15,15,15],[16,14,15,15],
+  [14,14,15,14],[15,15,16,15],14,[17,16,17,15],15,15,[16,14,15,15],[17,17,14,16],15,[15,17,14,14],
+  [15,14,14,14],[17,16,14,16],15,[14,16,14,16],15,15,[15,15,15,16],[14,15,16,15],16,[16,16,16,17],
+  16,[18,18,17,17],18,[18,19,18,18],23,18,[19,19,18,18],[18,19,18,19],23,[19,18,19,19]
 ];
 for(const [i,spec] of campaign.entries()){
   if(i===0)continue;
   const map=worldFor(i),rank=i-worlds[map].start;
-  const margin=map===0?(rank<11?3:2):map===1?2:(rank<17?2:1);
-  spec.best=dispatchPar[i]+margin;
+  const margin=rank<4&&map===0?1:0;
+  const pars=Array.isArray(dispatchPar[i])?dispatchPar[i]:[dispatchPar[i]];
+  spec.goldTargets=pars.map(par=>par+margin);
+  spec.best=Math.max(...spec.goldTargets);
   spec.medium=spec.best+(map===0?4:3);
 }
 const harborGoal=campaign[29];
@@ -1198,9 +1213,10 @@ function tutorialNetwork(){
 }
 function yardApproach(spec,lane,count,y){
   const [north,west]=spec.arrivals;
+  const westBoundary=westEdge-(eastEdge-westEdge)*((spec.growth||1)-1)/2;
   if(lane>=north && lane<north+west){
     const offset=lane%2===0?-18:18;
-    return {side:'west',points:[[westEdge,y+offset],[-442,y+offset],[-282,y],[-48,y]]};
+    return {side:'west',points:[[westBoundary,y+offset],[-442,y+offset],[-282,y],[-48,y]]};
   }
   const fromNorth=lane<north,rank=fromNorth?lane:count-1-lane;
   const x=-171-rank*118,direction=fromNorth?-1:1;
@@ -1218,16 +1234,22 @@ function buildNetwork(spec,index){
   const link=(from,to)=>{tracks.push([from,to]);fixed[from]=to;};
   const platforms=spec.platformOrder?.map(number=>goals[number-1])||goals;
   for(const [i,id] of platforms.entries())place(id,939,90+i*340/(n-1));
-  const root=place('a',450,250);
-  const join=place('j',spec.twin?370:335,250);
+  const offset=[0,-36,32,-28,42][spec.pattern??0];
+  const root=place('a',450+Math.abs(offset)*.8,250+offset);
+  const join=place('j',spec.twin?370:335,250-offset*.34);
   let neck=join;
   for(let i=0;i<(spec.neck||0);i++){
     const length=nodes[root][0]-nodes[join][0];
-    const next=place('main'+i,nodes[join][0]+length*(i+1)/(spec.neck+1),250+(i%2===0?9:-9));
+    const fraction=(i+1)/(spec.neck+1);
+    const next=place('main'+i,nodes[join][0]+length*fraction,nodes[join][1]+(nodes[root][1]-nodes[join][1])*fraction+(i%2===0?9:-9));
     link(neck,next);neck=next;
   }
   link(neck,root);
-  const merges=spec.twin?[place('north',282,152),place('south',282,348)]:[join];
+  if(spec.crossingSignal){
+    const [x,y]=nodes[neck];
+    signals.push({id:'gate-central',key:'gate-central',from:neck,to:root,point:[x+10,y-38],label:'Sinal'});
+  }
+  const merges=spec.twin?[place('north',282-offset*.65,152+offset*.25),place('south',282+offset*.65,348+offset*.25)]:[join];
   if(spec.twin){
     merges.forEach((id,i)=>{
       link(id,join);
@@ -1262,7 +1284,7 @@ function buildNetwork(spec,index){
     const path=[...points,nodes[entry]];
     const length=path.slice(1).reduce((sum,p,i)=>sum+Math.hypot(p[0]-path[i][0],p[1]-path[i][1]),0);
     const delay=departing?1400+lane*235:lane===spotlight?0:140+(lane+1)*125;
-    const time=departing?1450+lane*45:Math.max(3250,Math.round(length*3.95));
+    const time=departing?1450+lane*45:Math.min(7000,Math.max(3250,Math.round(length*3.95)));
     approaches[number-1]={side,path,delay,time,departure:departing};
     if(!spec.rolling?.includes(lane)){
       signals.push({id:'s'+number,key:'open'+number,from:entry,to:fixed[entry],
@@ -1272,7 +1294,7 @@ function buildNetwork(spec,index){
   let letter=1;
   function spur(goal,from){
     const [x,y]=nodes[goal];
-    const bend=place('via'+goal,Math.max(801,nodes[from][0]+38),y);
+    const bend=place('via'+goal,Math.max(spec.platformSignals?753:801,nodes[from][0]+38),y);
     const lane=(spec.late||goal==='p'+spec.extraSiding)?place('lead'+goal,x-64,y):null;
     if(lane){link(bend,lane);link(lane,goal);}else link(bend,goal);
     return bend;
@@ -1283,12 +1305,12 @@ function buildNetwork(spec,index){
   }
   function newFork(x,y){return place(String.fromCharCode(97+letter++),x,y);}
   function fan(from,group,depth){
-    const split=Math.ceil(group.length/2);
+    const split=spec.pattern===4&&group.length>2?(depth%2?group.length-1:1):Math.ceil(group.length/2);
     const branches=[group.slice(0,split),group.slice(split)];
     const routes=branches.map(branch=>{
       if(branch.length===1)return spur(branch[0],from);
       const y=branch.reduce((sum,id)=>sum+nodes[id][1],0)/branch.length;
-      const next=newFork(450+(depth+1)*112,y);
+      const next=newFork(nodes[root][0]+(depth+1)*Math.min(98,(790-nodes[root][0])/Math.max(2,n-2)),y+offset*.32);
       fan(next,branch,depth+1);
       return next;
     });
@@ -1296,17 +1318,24 @@ function buildNetwork(spec,index){
   }
   if(spec.layout==='fan')fan(root,platforms,0);
   else{
-    const exits=[...platforms].sort((a,b)=>Math.abs(nodes[b][1]-250)-Math.abs(nodes[a][1]-250));
+    const exits=spec.pattern===0?[...platforms]:spec.pattern===2?[...platforms].reverse():
+      [...platforms].sort((a,b)=>Math.abs(nodes[b][1]-250)-Math.abs(nodes[a][1]-250));
     let from=root;
     exits.slice(0,-1).forEach((goal,i)=>{
       const turnout=spur(goal,from);
-      const straight=i===n-2?spur(exits[n-1],from):newFork(450+(i+1)*64,250);
+      const straight=i===n-2?spur(exits[n-1],from):newFork(nodes[root][0]+(i+1)*Math.min(62,(775-nodes[root][0])/Math.max(1,n-2)),250+(i%2?-.5:.65)*offset);
       fork(from,straight,turnout);
       from=straight;
     });
   }
+  for(let i=0;i<(spec.platformSignals||0);i++){
+    const goal=platforms[i%2===0?i:n-i],from='via'+goal,[x,y]=nodes[from];
+    signals.push({id:'gate-'+goal,key:'gate-'+goal,from,to:fixed[from],point:[x-28,y+(i%2?28:-28)],label:'Sinal'});
+  }
+  const growth=spec.growth||1,extension=(eastEdge-westEdge)*(growth-1)/2;
+  const bounds={left:westEdge-extension,right:eastEdge+extension};
   const dispatch=spec.dispatch?departureGroups(spec.order,spec.dispatch):null;
-  return {nodes,tracks,goals,fixed,levers,signals,positions,approaches,dispatch,railLayoutVersion:1};
+  return {nodes,tracks,goals,fixed,levers,signals,positions,approaches,dispatch,railLayoutVersion:1,puzzleVersion:2,bounds};
 }
 function departureGroups(order,{pairs,strict,offset,singlesFirst}){
   const middle=Math.ceil(order.length/2);
@@ -1350,6 +1379,7 @@ function chooseNetwork(index){
   const chosen=choices[Math.floor(Math.random()*choices.length)];
   lastVariant.set(index,chosen);
   const result=buildNetwork({...spec,order:options[chosen]},index);
+  result.variant=chosen;
   result.preset={
     switches:new Set(index>=4?result.levers.filter(()=>Math.random()<.5).map(control=>control.key):[]),
     signal:null
@@ -1371,13 +1401,107 @@ function terminalPaths(net){
   for(const id of Object.keys(net.nodes))find(id,new Set());
   return paths;
 }
-function routesCollide(starts,routes){
-  const steps=Math.max(...routes.map(route=>route.length));
-  for(let step=0;step<steps;step++){
-    const positions=routes.map((route,i)=>route[Math.min(step,route.length-1)]??starts[i]);
-    if(new Set(positions).size!==positions.length)return true;
+const consistOffsets=[46,24,0];
+const consistScale=count=>count>=5?.55:count>=4?.60:.66;
+function trainBoxes(path,scale){
+  return consistOffsets.map(distance=>{
+    const [x,y,angle]=trainPose(path,distance*scale);
+    return {x,y,dx:Math.cos(angle),dy:Math.sin(angle),
+      halfLength:(distance?12:23)*scale,halfWidth:(distance?9:13)*scale};
+  });
+}
+function trainBoxesOverlap(a,b,padding=0){
+  const x=b.x-a.x,y=b.y-a.y;
+  const reach=a.halfLength+a.halfWidth+b.halfLength+b.halfWidth+padding;
+  if(Math.abs(x)>reach||Math.abs(y)>reach)return false;
+  return [[a.dx,a.dy],[-a.dy,a.dx],[b.dx,b.dy],[-b.dy,b.dx]].every(([dx,dy])=>{
+    const extent=box=>box.halfLength*Math.abs(dx*box.dx+dy*box.dy)+box.halfWidth*Math.abs(-dx*box.dy+dy*box.dx);
+    return Math.abs(x*dx+y*dy)<extent(a)+extent(b)+padding;
+  });
+}
+function consistsOverlap(a,b,padding){
+  return a.some(car=>b.some(other=>trainBoxesOverlap(car,other,padding)));
+}
+function trainFramesOverlap(frames,scale){
+  const occupied=frames.filter(frame=>!frame.hidden).map(frame=>trainBoxes(frame.path,scale));
+  return occupied.some((boxes,i)=>occupied.slice(i+1).some(other=>consistsOverlap(boxes,other,1)));
+}
+function shownTrainsOverlap(){
+  return trainFramesOverlap(state.positions.map((_,i)=>getTrainFrame(i)),trainScale());
+}
+function compileTrainPaths(net){
+  const switches=new Map([...net.levers.map(lever=>[lever.from,lever.routes]),...net.signals.map(signal=>[signal.from,[signal.to]])]);
+  return net.positions.map((start,i)=>{
+    const paths=new Map();
+    function visit(id,path){
+      if(paths.has(id))return;
+      paths.set(id,path);
+      for(const next of switches.get(id)??(net.fixed[id]?[net.fixed[id]]:[])){
+        visit(next,[...path,net.nodes[next]]);
+      }
+    }
+    visit(start,approachPath(net.approaches[i],1));
+    return paths;
+  });
+}
+const trafficSamples=48;
+function trafficFrames(path,points,arrival,scale){
+  const duration=arrival?arrivalTime:travelTime;
+  const segment=points.length?[path.at(-1),...points]:[];
+  return Array.from({length:trafficSamples+1},(_,frame)=>{
+    if(!points.length)return trainBoxes(path,scale);
+    const t=Math.min(1,frame*arrivalTime/(trafficSamples*duration));
+    return trainBoxes([...path,...partialTrack(segment,motionFraction(t,arrival))],scale);
+  });
+}
+function unsafeTraffic(model,starts,routes,histories=null){
+  const endpoints=routes.map((route,i)=>route.at(-1)??starts[i]);
+  if(new Set(endpoints).size<endpoints.length)return true;
+  const keys=starts.map((id,i)=>[i,id,...routes[i]].join('/'));
+  const frames=i=>{
+    const key=keys[i];
+    if(!histories&&model.trafficFrames.has(key))return model.trafficFrames.get(key);
+    const path=histories?.[i]??model.trainPaths[i].get(starts[i]);
+    const sequence=trafficFrames(path,routes[i].map(id=>model.net.nodes[id]),model.net.goals.includes(endpoints[i]),model.scale);
+    if(!histories)model.trafficFrames.set(key,sequence);
+    return sequence;
+  };
+  const sequences=[];
+  for(let i=0;i<starts.length;i++)for(let j=i+1;j<starts.length;j++){
+    const key=keys[i]+'|'+keys[j];
+    let blocked=histories?undefined:model.trafficPairs.get(key);
+    if(blocked===undefined){
+      const a=sequences[i]??(sequences[i]=frames(i));
+      const b=sequences[j]??(sequences[j]=frames(j));
+      blocked=a.some((boxes,frame)=>consistsOverlap(boxes,b[frame],3));
+      if(!histories)model.trafficPairs.set(key,blocked);
+    }
+    if(blocked)return true;
   }
   return false;
+}
+// A consist holds when its full route is occupied. Coordinate releases remain atomic.
+function protectedRoutes(model,starts,requested,histories=null){
+  const {net}=model;
+  const ends=routes=>routes.map((route,i)=>route.at(-1)??starts[i]);
+  const valid=routes=>!departureWindow(net.dispatch,net.positions,starts,ends(routes))&&
+    !unsafeTraffic(model,starts,routes,histories);
+  if(valid(requested))return requested;
+  const active=requested.map((route,i)=>route.length?i:-1).filter(i=>i>=0);
+  // Keep trains already inside the yard moving before releasing those still at entry signals.
+  active.sort((i,j)=>Number(starts[i]===net.positions[i])-Number(starts[j]===net.positions[j])||
+    net.nodes[starts[j]][0]-net.nodes[starts[i]][0]);
+  for(let allowed=active.length-1;allowed>0;allowed--){
+    for(let mask=(1<<active.length)-1;mask>0;mask--){
+      let count=0;
+      for(let bits=mask;bits;bits&=bits-1)count++;
+      if(count!==allowed)continue;
+      const routes=requested.map(()=>[]);
+      active.forEach((i,j)=>{if(mask&(1<<(active.length-1-j)))routes[i]=requested[i];});
+      if(valid(routes))return routes;
+    }
+  }
+  return requested.map(()=>[]);
 }
 function compileDispatch(net){
   const ids=Object.keys(net.nodes), index=new Map(ids.map((id,i)=>[id,i]));
@@ -1403,7 +1527,8 @@ function compileDispatch(net){
     }
     return ids.map(id=>route(id));
   });
-  return {ids,index,paths,arrivals,base:ids.length,dispatch:net.dispatch,initial:net.positions.map(id=>index.get(id))};
+  return {ids,index,paths,arrivals,base:ids.length,dispatch:net.dispatch,initial:net.positions.map(id=>index.get(id)),
+    net,scale:net.consistScale??consistScale(net.goals.length),trainPaths:compileTrainPaths(net),trafficFrames:new Map(),trafficPairs:new Map()};
 }
 class DispatchQueue{
   constructor(){this.items=[];}
@@ -1458,18 +1583,20 @@ function dispatchSearch(model,positions,limit=32000){
     const variable=[];
     for(const [i,move] of moves.entries())if(move.distance && move.control && !move.control.routes)variable.push(i);
     for(let mask=(1<<variable.length)-1;mask>=0;mask--){
-      const next=moves.map(move=>move.next);
-      for(const [bit,i] of variable.entries())if(!(mask&(1<<bit)))next[i]=places[i];
-      if(new Set(next).size!==count||departureWindow(model.dispatch,model.initial,places,next))continue;
-      const routes=moves.map((move,i)=>next[i]===places[i]?[]:move.route);
-      if(routesCollide(places,routes))continue;
+      const requested=moves.map(move=>move.next);
+      for(const [bit,i] of variable.entries())if(!(mask&(1<<bit)))requested[i]=places[i];
+      if(departureWindow(model.dispatch,model.initial,places,requested))continue;
+      const routes=moves.map((move,i)=>requested[i]===places[i]?[]:move.route.map(p=>ids[p]));
+      const safe=protectedRoutes(model,places.map(i=>ids[i]),routes);
+      const next=safe.map((route,i)=>route.length?index.get(route.at(-1)):places[i]);
+      if(!safe.some(route=>route.length))continue;
       const key=encode(next),depth=turns+1;
       if(visited.has(key)&&visited.get(key)<=depth)continue;
       visited.set(key,depth);
       const remaining=estimate(next);
       const action=entry.first||moves.flatMap((move,i)=>{
         if(!move.control||!move.distance)return [];
-        return [{id:move.control.id,key:move.control.key,on:move.control.routes?move.setting:next[i]!==places[i]}];
+        return [{id:move.control.id,key:move.control.key,on:move.control.routes?move.setting:requested[i]!==places[i]}];
       });
       queue.add({places:next,turns:depth,rank:(depth+remaining)*64+remaining,first:action});
     }
@@ -1713,9 +1840,12 @@ function migrateSave(){
   }
   writeStored(marker,true);
 }
-function starTargets(spec){return [spec.best,spec.medium??spec.best+2];}
+function starTargets(spec,variant){
+  const gold=spec.goldTargets?.[variant]??spec.best;
+  return [gold,gold+(spec.medium??spec.best+2)-spec.best];
+}
 function starCount(turns){
-  const [gold,silver]=starTargets(campaign[currentLevel]);
+  const [gold,silver]=starTargets(campaign[currentLevel],network.variant);
   return turns<=gold?3:turns<=silver?2:1;
 }
 function starsLabel(count){return count+tr(count===1?' estrela':' estrelas');}
@@ -2023,7 +2153,10 @@ function refreshTrail(){
   el('trail-name').textContent=(trailStop+1)+' · '+phaseTitle(spec);
   el('trail-detail').textContent=(language==='en'&&districtEnglish[spec.area]||tr(spec.area))+(best?' · '+starsLabel(best.stars)+(best.skipped?' · '+tr('Tutorial pulado'):tr(' em ')+best.turns+tr(' turnos')):tr(' · Ainda não concluída'));
   const [gold,silver]=starTargets(spec);
-  el('trail-targets').textContent='★★★'+tr(' até ')+gold+' · ★★ '+(gold+1)+'–'+silver+' · ★ '+(silver+1)+'+'+tr(' turnos');
+  const quickest=Math.min(...(spec.goldTargets||[gold]));
+  el('trail-targets').textContent=quickest===gold?
+    '★★★'+tr(' até ')+gold+' · ★★ '+(gold+1)+'–'+silver+' · ★ '+(silver+1)+'+'+tr(' turnos'):
+    '★★★ '+quickest+'–'+gold+tr(' turnos')+' · '+tr('Meta varia conforme o traçado');
   el('trail-play').querySelector('span').textContent=uiText('Jogar fase','Play level');
   el('trail-play').disabled=trailMoving;
   el('trail-prev').disabled=trailStop===0;
@@ -2235,7 +2368,7 @@ function startApproach(){
   render();
   function tick(now){
     approach.elapsed=now-approach.start;
-    if(approach.elapsed>=approachDuration){
+    if(approach.elapsed>=approachDuration||shownTrainsOverlap()){
       if(approach.autoCamera && viewMode==='3d'){mapCamera.x=mapHomeX();mapCamera.y=initialCamera.y;}
       histories=approachRoutes.map(route=>approachPath(route,1));
       approach=null;
@@ -2253,16 +2386,22 @@ function startApproach(){
 }
 function playTurn(){
   if(animation || approach || state.result || el('signal-warning').open)return;
-  const routes=nextTrainRoutes(state);
-  const next=advance(state,routes);
-  const paths=routes.map(route=>route.map(id=>nodes[id]));
-  const moving=next.positions.some((p,i)=>p!==state.positions[i]);
-  const windowGroup=departureWindow(network.dispatch,network.positions,state.positions,next.positions);
-  if(!moving||windowGroup){
-    showGameNotice(windowGroup?tr('Partida coordenada'):tr('Trens aguardando'),
-      windowGroup?departureInstruction(windowGroup):tr('Libere o sinal de pelo menos um dos trens para seguir.'));
+  const requested=nextTrainRoutes(state);
+  const requestedStops=requested.map((route,i)=>route.at(-1)??state.positions[i]);
+  const windowGroup=departureWindow(network.dispatch,network.positions,state.positions,requestedStops);
+  const routes=windowGroup?requested.map(()=>[]):protectedRoutes(dispatchModel,state.positions,requested,histories);
+  const moving=routes.some(route=>route.length);
+  if(!moving){
+    if(windowGroup){
+      el('step').animate?.([{transform:'translate(-50%,-50%) scale(1)'},{transform:'translate(-50%,-50%) scale(.9)'},{transform:'translate(-50%,-50%) scale(1)'}],200);
+    }else if(requested.some(route=>route.length))showGameNotice(tr('Trecho ocupado'),
+      tr('A locomotiva e todos os vagões precisam de espaço livre. Segure os trens nos sinais até a via ficar livre.'));
+    else showGameNotice(tr('Trens aguardando'),tr('Libere o sinal de pelo menos um dos trens para seguir.'));
+    if(currentLevel===0)guideIndex--;
     return;
   }
+  const next=advance(state,routes);
+  const paths=routes.map(route=>route.map(id=>nodes[id]));
   prepareAudio();
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const arrival=next.positions.some((p,i)=>p===goals[i]&&p!==state.positions[i]);
@@ -2288,32 +2427,23 @@ function playTurn(){
       render();
       return;
     }
+    if(shownTrainsOverlap()){
+      animation=null;
+      if(currentLevel===0)guideIndex--;
+      render();
+      showGameNotice(tr('Trecho ocupado'),tr('A locomotiva e todos os vagões precisam de espaço livre. Segure os trens nos sinais até a via ficar livre.'));
+      return;
+    }
     draw();
     animation.frame=requestAnimationFrame(tick);
   }
   animation.frame=requestAnimationFrame(tick);
-}
-function departureInstruction(group){
-  const numbers=group.map(i=>i+1).join(' + ');
-  return numbers+' · '+tr('Abra os sinais indicados no mesmo turno e mantenha os outros trens da fila parados.');
 }
 function showGameNotice(title,message){
   el('signal-warning-title').textContent=title;
   el('signal-warning-text').textContent=message;
   drawConductor(el('signal-warning-art').getContext('2d'),2,0,selectedCrew,true);
   el('signal-warning').showModal();
-}
-function updateDepartureNote(){
-  const note=el('departure-note');
-  const pending=network.dispatch?.groups.filter(group=>group.some(i=>state.positions[i]===network.positions[i]))||[];
-  note.hidden=!pending.length||Boolean(state.result);
-  if(!note.hidden){
-    const {strict}=network.dispatch;
-    const groups=(strict?pending:pending.filter(group=>group.length>1));
-    note.hidden=!groups.length;
-    note.textContent=tr(strict?'Ordem de partida':'Partidas em dupla')+' · '+
-      groups.map(group=>group.map(i=>i+1).join(' + ')).join(strict?' → ':' | ');
-  }
 }
 function initial(){
   const start={positions:[...network.positions],headings:network.positions.map(()=>0),turn:0,result:'',
@@ -2342,7 +2472,7 @@ function advance(s,routes=nextTrainRoutes(s)){
   const turn=s.turn+1;
   const arrived=positions.filter((p,i)=>p===goals[i]).length;
   let result='',message=arrived+tr(' de ')+goals.length+tr(' trens nas plataformas certas.');
-  if(routesCollide(s.positions,routes)){result='lose';message=tr('Colisão. Dois trens tentaram ocupar o mesmo trecho.');}
+  if(new Set(positions).size<positions.length){result='lose';message=tr('Colisão. Dois trens tentaram ocupar o mesmo trecho.');}
   else if(positions.some((p,i)=>goals.includes(p)&&p!==goals[i])){result='lose';message=tr('Um trem entrou na plataforma errada. Confira os números antes de avançar.');}
   else if(arrived===positions.length){result='win';message=tr('Todos os trens chegaram em ')+turn+tr(' turnos')+'!';}
   return {...s,positions,headings,turn,result,message};
@@ -2389,7 +2519,7 @@ function worldUnder(sx,sy){
 }
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 function moveMapCenter(x,y){
-  mapCamera.x=clamp(x,-330,1330);
+  mapCamera.x=clamp(x,network.bounds?.left??-330,network.bounds?.right??1330);
   mapCamera.y=clamp(y,-240,740);
 }
 function moveCameraWithGesture(from,to,factor=1){
@@ -2569,8 +2699,8 @@ function station(x,y,number){
   sceneryLabels.push([x-65*scale,front+(rear+15-front)*depthScale+offset,47,tr('Plataforma ')+number,colors[number-1]]);
 }
 let terminalSilos=new Map();
-const trainScale=()=>goals.length>=5?.78:goals.length>=4?.90:1;
-const loadingX=x=>x-72*trainScale();
+const trainScale=()=>dispatchModel.scale;
+const loadingX=x=>x-24*trainScale();
 function planTerminalSilos(){
   const result=new Map();
   for(const goal of goals){
@@ -2849,6 +2979,9 @@ function placeSignals(signals){
     if(!point)throw Error('No clear position for '+signal.id);
     signal.point=point;
   }
+  [...signals].sort((a,b)=>a.point[1]-b.point[1]||a.point[0]-b.point[0]).forEach((signal,i)=>{
+    signal.label='Sinal '+(i+1);
+  });
 }
 function drawRoads2D(){
   for(const [x,y,a,b] of townRoads){
@@ -2953,7 +3086,8 @@ function climateLandmarks(){
 function makeScenery(){
   faces=groundFaces;
   const [base,yard]=themePalettes[layoutTheme()];
-  face([[westEdge,-520,-.1],[1680,-520,-.1],[1680,1020,-.1],[westEdge,1020,-.1]],base);
+  const {left=westEdge,right=eastEdge}=network.bounds||{};
+  face([[left,-520,-.1],[right,-520,-.1],[right,1020,-.1],[left,1020,-.1]],base);
   for(const [points,color] of [
     [[[-680,-515],[260,-515],[166,-166],[-233,-93],[-680,-126]],'#526047'],
     [[[320,-510],[1070,-510],[1142,-126],[780,-74],[448,-120]],'#627c51'],
@@ -3083,7 +3217,7 @@ function pointFor(x,y,angle){
 function trainMesh(path,index,headlight){
   const color=colors[index];
   const palette=skinTones[selectedTone], skin=palette.base, cap=selectedCrew==='woman'?'#28726c':'#285680';
-  for(const distance of [94,72,50,28,0]){
+  for(const distance of consistOffsets){
     const scale=trainScale(),[x,y,angle]=trainPose(path,distance*scale),local=pointFor(x,y,angle);
     const point=(u,v,z)=>local(u*scale,v*scale,z*scale);
     const engine=distance===0;
@@ -3095,7 +3229,7 @@ function trainMesh(path,index,headlight){
     }
     if(!engine){
       solid(point,-11,-8,5,22,16,3,'#424b45');
-      const tank=distance===50||distance===94;
+      const tank=distance===46;
       if(tank){
         solid(point,-9,-6,8,18,12,5,'#a6a897');
         ellipsoid(point,0,0,13,10,7,6,'#c7c5ad',9,4);
@@ -3197,7 +3331,7 @@ function drawTrack2D(from,to,selected){
 }
 function drawTrain2D(path,index,headlight){
   const color=colors[index];
-  for(const distance of [94,72,50,28,0]){
+  for(const distance of consistOffsets){
     const scale=trainScale(),[x,y,angle]=trainPose(path,distance*scale);
     ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(scale,scale);
     const engine=distance===0,w=engine?26:19,h=engine?19:15;
@@ -3211,7 +3345,7 @@ function drawTrain2D(path,index,headlight){
       box(10,-6,3,12,'#181e1d');box(12,-8,2,16,'#9e5340');
       if(headlight)circle(15,0,6,'#ffe59555');
       circle(14,0,2.5,headlight?'#fff0a7':'#675c47');
-    }else if(distance===72||distance===28){
+    }else if(distance===24){
       box(-8,-4,16,8,'#76573a');
       box(-7,-3,14,6,'#d6a74e');
       for(const [gx,gy] of [[-6,0],[-4,2],[-3,-2],[0,1],[1,-2],[3,2],[5,-1],[6,1]]){
@@ -3233,7 +3367,7 @@ function drawSignal2D(control,on){
 function drawSignalLabels2D(frames,offsetX,offsetY){
   const scale=trainScale();
   const occupied=frames.filter(frame=>!frame.hidden).flatMap(frame=>{
-    const cars=[0,28,50,72,94].map(distance=>{
+    const cars=consistOffsets.map(distance=>{
       const [x,y]=trainPose(frame.path,distance*scale);
       return [x,y,17*scale,17*scale];
     });
@@ -3352,8 +3486,10 @@ function buildRailStopTies(net,model){
 }
 function drawNextStops(project,offsetX=0,offsetY=0){
   if(difficulty==='hard'||(difficulty==='normal'&&state.turn>=2)||animation||approach||switchMotion||state.result)return;
-  const next=nextTrainPositions(state);
-  if(departureWindow(network.dispatch,network.positions,state.positions,next))return;
+  const requested=nextTrainRoutes(state);
+  const stopsRequested=requested.map((route,i)=>route.at(-1)??state.positions[i]);
+  if(departureWindow(network.dispatch,network.positions,state.positions,stopsRequested))return;
+  const next=protectedRoutes(dispatchModel,state.positions,requested).map((route,i)=>route.at(-1)??state.positions[i]);
   const stops=new Map();
   const example=currentLevel===0&&difficulty==='normal'&&guideIndex===2&&!activeCameraLesson()&&next[1]!==state.positions[1]?next[1]:null;
   next.forEach((stop,index)=>{
@@ -3406,7 +3542,7 @@ function draw2D(){
   ctx.putImageData(ground2D,offsetX,offsetY);
   ctx.save();
   ctx.translate(offsetX,offsetY);
-  ctx.beginPath();ctx.rect(westEdge,northEdge,eastEdge-westEdge,southEdge-northEdge);ctx.clip();
+  ctx.beginPath();ctx.rect(network.bounds?.left??westEdge,northEdge,(network.bounds?.right??eastEdge)-(network.bounds?.left??westEdge),southEdge-northEdge);ctx.clip();
   drawRoads2D();
   const selected=new Map(network.levers.filter(control=>control.id!==switchMotion?.id)
     .map(control=>[control.from,control.routes[Number(state[control.key])]]));
@@ -3775,9 +3911,9 @@ function drawConductor(c,stars,t,person,speaking=false,tone=selectedTone){
 
 const guideSteps=[
   ['a','Vamos levar cada trem à plataforma do mesmo número. Toque na alavanca A destacada para desviar o trem 1.'],
-  ['s2','A chave A aponta para a plataforma 1. Toque no semáforo do trem 2 para pôr no verde. O do trem 3 fica vermelho.'],
+  ['s2','A chave A aponta para a plataforma 1. Toque no semáforo 1 do trem 2 para pôr no verde. O do trem 3 fica vermelho.'],
   ['step','O marcador ▶ com número mostra onde cada trem vai parar no próximo turno. Toque no botão ▶ amarelo para avançar.'],
-  ['s3','O trem 2 está no cruzamento e vai sair no próximo turno. Agora toque no semáforo do trem 3 para liberá-lo.'],
+  ['s3','O trem 2 está no cruzamento e vai sair no próximo turno. Agora toque no semáforo 2 do trem 3 para liberá-lo.'],
   ['step','Toque em ▶. O trem 2 vai para a chave A e o trem 3 entra no cruzamento.'],
   ['a','Toque na alavanca A para direcionar os trens 2 e 3 à chave B.'],
   ['step','Toque em ▶ para levar o trem 2 até a chave B.'],
@@ -3966,6 +4102,15 @@ function requestHint(){
     showHint(null,tr(message),plan.status==='impossible');
     return;
   }
+  if(difficulty==='easy'&&state.turn===0&&network.dispatch){
+    const release=plan.first.filter(action=>action.on&&network.signals.some(signal=>signal.id===action.id&&network.positions.includes(signal.from)));
+    const group=release.length>1;
+    if(group){
+      const labels=release.map(action=>controlText(controls.find(control=>control.id===action.id).label));
+      showHint(null,tr('Abra juntos estes sinais e mantenha os demais sinais de partida fechados.')+' '+labels.join(' + '));
+      return;
+    }
+  }
   const changes=plan.first.filter(action=>state[action.key]!==action.on);
   const next=changes.find(action=>!action.on&&!network.levers.some(control=>control.id===action.id))||changes[0];
   if(next){
@@ -3974,7 +4119,6 @@ function requestHint(){
   }else showHint('step',tr('Toque no botão amarelo para avançar um turno.'));
 }
 function render(){
-  updateDepartureNote();
   el('turn').textContent=tr('Turno ')+state.turn;
   const won=state.result==='win';
   const showAward=Boolean(state.result)&&!tutorialWrapUp();
@@ -4124,8 +4268,13 @@ function restoreMenu(saved){
   hintsUsed=Math.min(1,Math.max(0,Number(saved?.hintsUsed)||0));
   if(Number.isInteger(saved?.stop)&&campaign[saved.stop]&&unlocked(saved.stop))trailStop=saved.stop;
   const game=saved?.game;
+  if(saved?.screen==='game'&&trailStop>0&&game?.network?.puzzleVersion!==2&&!game?.state?.result){
+    startLevel(trailStop,difficulty);
+    return;
+  }
   if(saved?.screen==='game' && trailStop!==null && unlocked(trailStop) && game?.network?.nodes && game.state?.positions && game.histories){
-    if(trailStop>=30&&trailStop<40&&!game.network.approaches[0].departure){
+    if((trailStop>=30&&trailStop<40&&!game.network.approaches[0].departure)||
+      (trailStop===86&&!game.network.dispatch)){
       startLevel(trailStop);
       return;
     }
@@ -4134,6 +4283,10 @@ function restoreMenu(saved){
     histories=trailStop===0?game.histories:migrateRailLayout(restoredNetwork,game.histories);
     selectNetwork(trailStop,restoredNetwork);
     state=game.state;
+    if(trainFramesOverlap(histories.map(path=>({path})),trainScale())){
+      startLevel(trailStop,difficulty);
+      return;
+    }
     viewMode=game.viewMode==='2d'?'2d':'3d';
     Object.assign(mapCamera,game.camera);
     const turnLessonIndex=cameraLessons.findIndex(lesson=>lesson.hint==='turn');
@@ -4215,7 +4368,7 @@ const difficultyDialog=el('difficulty-dialog');
 const difficultyInfoKey='patio-de-manobras.difficulty-info.v1';
 let bypassDifficultyInfo=false;
 try{bypassDifficultyInfo=localStorage.getItem(difficultyInfoKey)==='yes';}catch{}
-let chosenDifficulty=null,difficultyTransition=null;
+let chosenDifficulty=null,difficultyTransition=null,keepDifficultyForChain=false;
 function trophy(metal){
   const ns='http://www.w3.org/2000/svg';
   const icon=document.createElementNS(ns,'svg');
@@ -4290,6 +4443,7 @@ function showDifficultyDetails(mode){
   el(mode?'difficulty-confirm':'difficulty-back').focus();
 }
 function launchDifficulty(mode){
+  keepDifficultyForChain=false;
   if(!unlocked(trailStop))return;
   difficultyDialog.close();
   difficulty=mode.id;
@@ -4297,6 +4451,7 @@ function launchDifficulty(mode){
   else startLevel(trailStop,mode.id);
 }
 function offerNextDifficulty(index,intro=false){
+  if(!intro&&keepDifficultyForChain){startLevel(index,difficulty);return;}
   openTrail(index);
   showDifficultyDetails(null);
   difficultyTransition=intro?'intro':'next';
@@ -4310,6 +4465,9 @@ function offerNextDifficulty(index,intro=false){
   el('difficulty-confirm').hidden=false;
   el('difficulty-change').textContent=tr('Mudar dificuldade');
   el('difficulty-change').hidden=intro;
+  el('difficulty-remember').hidden=intro;
+  el('difficulty-skip-info').hidden=intro;
+  el('difficulty-skip-label').textContent=tr('Continuar nesta dificuldade até voltar ao mapa ou ao menu.');
   el('difficulty-back').hidden=intro;
   el('difficulty-confirm').classList.toggle('required-choice',intro);
   difficultyDialog.showModal();
@@ -4325,6 +4483,7 @@ el('difficulty-back').onclick=()=>{
 el('difficulty-confirm').onclick=()=>{
   if(difficultyTransition==='intro'){showDifficultyList();return;}
   if(difficultyTransition==='next'){
+    keepDifficultyForChain=el('difficulty-skip-info').checked;
     difficultyDialog.close();
     difficultyTransition=null;
     startLevel(trailStop,difficulty);
@@ -4339,6 +4498,7 @@ el('difficulty-confirm').onclick=()=>{
 };
 el('trail-play').onclick=()=>{
   if(trailMoving||!el('tutorial-prompt').hidden)return;
+  keepDifficultyForChain=false;
   if(trailStop===0){
     difficulty='normal';
     setTutorialPrompt('offer');
@@ -4427,6 +4587,7 @@ function openSaves(){
 }
 function chooseSave(slot){
   activeSave=slot;
+  keepDifficultyForChain=false;
   saveData=loadSave(slot)||{progress:{},reached:0};
   progress=saveData.progress||{};
   trailStop=null;state=null;
@@ -4598,6 +4759,7 @@ el('next-level').onclick=()=>{
 };
 el('back-levels').onclick=()=>{crewFromMap=true;openCrew();};
 function leaveLevel(){
+  keepDifficultyForChain=false;
   reset();
   openTrail(currentLevel);
 }
