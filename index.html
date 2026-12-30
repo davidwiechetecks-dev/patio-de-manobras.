@@ -1251,7 +1251,7 @@ let currentLevel=0;
 
 function tutorialNetwork(){
   return {
-    nodes:tutorialNodes,tracks:tutorialTracks,goals:tutorialGoals,approaches:tutorialApproaches,wagons:3,tutorial:true,
+    nodes:tutorialNodes,tracks:tutorialTracks,goals:tutorialGoals,approaches:tutorialApproaches,wagons:2,tutorial:true,puzzleVersion:5,
     positions:['a','in2','in3'],
     fixed:{j:'a',u:'p1',m:'p2',d:'p3'},
     levers:[
@@ -1397,23 +1397,17 @@ function buildNetwork(spec,index){
   const growth=spec.growth||1,extension=(eastEdge-westEdge)*(growth-1)/2;
   const bounds={left:westEdge-extension,right:eastEdge+extension};
   const dispatch=spec.dispatch&&!extraHoldingPhase?departureGroups(spec.order,spec.dispatch):null;
-  const net={nodes,tracks,goals,fixed,levers,signals,positions,approaches,dispatch,railLayoutVersion:1,puzzleVersion:4,wagons:3+Math.floor(index/5),bounds};
+  const net={nodes,tracks,goals,fixed,levers,signals,positions,approaches,dispatch,railLayoutVersion:1,puzzleVersion:5,wagons:2,bounds};
   widenConsistLayout(net);
   return net;
 }
 function widenConsistLayout(net,histories){
   if(net.railLayoutVersion>=2)return histories;
   // Expand the area where trains queue by the switches, keeping the platforms in view.
-  const yardGrowth=1+.013*Math.max(0,(net.wagons??2)-2);
-  if(net.bounds){
-    const middle=(net.bounds.left+net.bounds.right)/2;
-    net.bounds={left:middle+(net.bounds.left-middle)*yardGrowth,right:middle+(net.bounds.right-middle)*yardGrowth};
-  }
   const stretchX=x=>{
     if(x<=100||x>=925)return x;
-    const extra=Math.min(16,((net.wagons??2)-2)*.88);
-    if(x<280)return 100+(x-100)*((129.6-extra)/180);
-    if(x<=640)return 229.6-extra+(x-280)*(1.28+extra/360);
+    if(x<280)return 100+(x-100)*.72;
+    if(x<=640)return 229.6+(x-280)*1.28;
     return 690.4+(x-640)*(234.6/285);
   };
   const stretch=([x,y])=>[stretchX(x),y];
@@ -1479,7 +1473,7 @@ function terminalPaths(net){
   for(const id of Object.keys(net.nodes))find(id,new Set());
   return paths;
 }
-const firstWagonOffset=37,wagonPitch=24;
+const firstWagonOffset=24,wagonPitch=22;
 function wagonOffsets(count=2){
   return [...Array.from({length:count},(_,i)=>firstWagonOffset+(count-i-1)*wagonPitch),0];
 }
@@ -1487,7 +1481,7 @@ function trainBoxes(path,scale,offsets){
   return offsets.map(distance=>{
     const [x,y,angle]=trainPose(path,distance*scale);
     return {x,y,dx:Math.cos(angle),dy:Math.sin(angle),
-      halfLength:(distance?15:23)*scale,halfWidth:(distance?9:13)*scale};
+      halfLength:(distance?12:23)*scale,halfWidth:(distance?9:13)*scale};
   });
 }
 function trainBoxesOverlap(a,b,padding=0){
@@ -1584,11 +1578,9 @@ function compileDispatch(net){
     }
     return ids.map(id=>route(id));
   });
-  const offsets=wagonOffsets(net.wagons);
+  const offsets=wagonOffsets(2);
   const count=net.goals.length;
-  const scale=net.tutorial?.49:net.wagons
-    ? Math.min(.79,(58+Math.min(net.wagons,20)*.48)/(offsets[0]+15))
-    : count>=5?.55:count>=4?.60:.66;
+  const scale=count>=5?.55:count>=4?.60:.66;
   return {ids,index,paths,arrivals,base:ids.length,dispatch:net.dispatch,initial:net.positions.map(id=>index.get(id)),
     net,offsets,scale,trainPaths:compileTrainPaths(net),trafficFrames:new Map(),trafficPairs:new Map()};
 }
@@ -2575,7 +2567,7 @@ let viewMode='3d', followTrain=null;
 const initialCamera={yaw:0,elevation:.94,zoom:1.02,x:500,y:247};
 const mapCamera={...initialCamera};
 const cameraEye=2200;
-const railUnit=()=>currentLevel===0?1:Math.max(.55,trainScale()/.66);
+const railUnit=()=>1;
 const cameraScale=()=>mapCamera.zoom;
 function yardCenter2D(){
   return currentLevel===0?[initialCamera.x,initialCamera.y]:[mapCamera.x,mapCamera.y];
@@ -2921,7 +2913,7 @@ function pine(x,y,r){
 function signalColor(on){
   return on?'#83f5a0':'#ff7168';
 }
-const yardEquipmentScale=()=>currentLevel===0?1:.48*railUnit();
+const yardEquipmentScale=()=>1;
 function signal3D(control,on){
   const [x,y]=control.point,unit=yardEquipmentScale();
   block(x-8*unit,y-8*unit,0,16*unit,16*unit,3*unit,'#847a61');
@@ -3626,7 +3618,7 @@ function buildRailStopTies(net,model){
     if(!stops.has(to))return [];
     const [x,y]=net.nodes[from],[a,b]=net.nodes[to],length=Math.hypot(a-x,b-y);
     const dx=(a-x)/length,dy=(b-y)/length;
-    const gauge=net.tutorial?1:Math.max(.55,model.scale/.66);
+    const gauge=1;
     return [gauge,7*gauge].map(distance=>{
       const u=a-dx*distance,v=b-dy*distance;
       return {stop:to,line:[u-dy*12*gauge,v+dx*12*gauge,u+dy*12*gauge,v-dx*12*gauge]};
@@ -4418,8 +4410,8 @@ function restoreMenu(saved){
   if(Number.isInteger(saved?.stop)&&campaign[saved.stop]&&unlocked(saved.stop))trailStop=saved.stop;
   const game=saved?.game;
   const layoutVersion=game?.network?.puzzleVersion??0;
-  const layoutChanged=layoutVersion<3||(layoutVersion===3&&manualHoldingPhases.has(trailStop));
-  if(saved?.screen==='game'&&trailStop>0&&layoutChanged&&!game?.state?.result){
+  const layoutChanged=layoutVersion<5;
+  if(saved?.screen==='game'&&trailStop!==null&&layoutChanged&&!game?.state?.result){
     startLevel(trailStop,difficulty);
     return;
   }
