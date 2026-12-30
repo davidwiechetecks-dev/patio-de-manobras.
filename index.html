@@ -420,9 +420,6 @@ html.app-fits-screen #start.center-button{padding-inline:27px}
   color:#fff1c7;background:#172820eb;font-size:clamp(10px,2vw,13px);
   line-height:1.2;font-weight:750;pointer-events:none
 }
-#run-route{font-weight:800;color:#ffe3a2;text-align:center}
-#run-route.tutorial-target{opacity:1}
-#game.mobile-game[data-mode="2d"] #run-route{min-height:var(--rail-button)}
 @media(max-height:260px){#game.mobile-game[data-mode="2d"]{--rail-button:clamp(20px,9.5dvh,25px)}}
 #voyage{width:min(780px,96vw);max-height:95dvh;padding:8px 12px;border:1px solid #dcbc81;border-radius:14px;background:#152c34;color:#fff1ce;text-align:center}
 #voyage::backdrop{background:#091822db}
@@ -528,7 +525,7 @@ html.app-fits-screen #start.center-button{padding-inline:27px}
 <section id="game" hidden>
 <div id="game-content">
 <button class="back" id="back-game" aria-label="Voltar ao mapa" data-en-aria-label="Back to map" title="Voltar ao mapa" data-en-title="Back to map" data-en="‹ Map">‹ Mapa</button>
-<header class="tutorial-header"><div class="game-heading"><h2 id="level-title">Fase 1 · Primeiro cruzamento</h2></div><div class="game-heading"><span id="turn"></span><div class="view-modes" role="group" aria-label="Modo de visualização" data-en-aria-label="View mode"><button id="view-2d" aria-pressed="false">2D</button><button id="view-3d" aria-pressed="true">3D</button></div><button id="sound" aria-pressed="true" aria-label="Som ligado" data-en-aria-label="Sound on"><span class="wide-label">Som ligado</span><span class="compact-label" aria-hidden="true">🔊</span></button><button id="hint" type="button" data-en="Hint">Dica</button><button id="run-route" type="button" aria-label="Avanço contínuo" data-en-aria-label="Continuous dispatch" title="Avanço contínuo" data-en-title="Continuous dispatch"><span class="wide-label" data-en="⏩ Run route">⏩ Avanço contínuo</span><span class="compact-label" aria-hidden="true">⏩</span></button><button id="restart-level" type="button" aria-label="Reiniciar fase" data-en-aria-label="Restart level" title="Reiniciar fase" data-en-title="Restart level"><span class="wide-label" data-en="Restart">Reiniciar</span><span class="compact-label" aria-hidden="true">↻</span></button></div></header>
+<header class="tutorial-header"><div class="game-heading"><h2 id="level-title">Fase 1 · Primeiro cruzamento</h2></div><div class="game-heading"><span id="turn"></span><div class="view-modes" role="group" aria-label="Modo de visualização" data-en-aria-label="View mode"><button id="view-2d" aria-pressed="false">2D</button><button id="view-3d" aria-pressed="true">3D</button></div><button id="sound" aria-pressed="true" aria-label="Som ligado" data-en-aria-label="Sound on"><span class="wide-label">Som ligado</span><span class="compact-label" aria-hidden="true">🔊</span></button><button id="hint" type="button" data-en="Hint">Dica</button><button id="restart-level" type="button" aria-label="Reiniciar fase" data-en-aria-label="Restart level" title="Reiniciar fase" data-en-title="Restart level"><span class="wide-label" data-en="Restart">Reiniciar</span><span class="compact-label" aria-hidden="true">↻</span></button></div></header>
 <div class="tutorial-dialog" id="guide">
   <canvas class="conductor-art" id="guide-art" width="260" height="172" aria-hidden="true"></canvas>
   <div class="speech" role="status" aria-atomic="true">
@@ -604,7 +601,6 @@ html.app-fits-screen #start.center-button{padding-inline:27px}
 const el=id=>document.getElementById(id);
 const ctx=el('yard').getContext('2d');
 const english={
-  "Sinal final": "Final signal",
   "A partir daqui, você pode escolher a dificuldade de cada fase.": "From here on, you can choose the difficulty of each level.",
   "Escolher dificuldade": "Choose difficulty",
   "Próxima fase": "Next level",
@@ -612,7 +608,7 @@ const english={
   "Continuar em": "Continue on",
   "Mudar dificuldade": "Change difficulty",
   "Contador de turnos": "Turn counter",
-  "O contador Turno mostra quantos turnos você já usou. Ele aumenta quando pelo menos um trem avança. No avanço contínuo, ele conta cada turno executado.": "The Turn counter shows how many turns you have used. It increases when at least one train moves. In continuous dispatch, it counts each turn played.",
+  "O contador Turno mostra quantos turnos você já usou. Ele aumenta quando pelo menos um trem avança.": "The Turn counter shows how many turns you have used. It increases when at least one train moves.",
   "Escolha um save": "Choose a save",
   "Escolha o save para excluir": "Choose a save to delete",
   "Excluir save": "Delete save",
@@ -656,7 +652,7 @@ const english={
   "Entendi": "OK",
   "Viajar ao próximo mapa": "Travel to next map",
   "Ver epílogo": "View epilogue",
-  "Toque em ⏩. O trem 3 vai passar pelo sinal final, que já está verde, e estacionar no turno seguinte. Com ▶, você precisaria tocar duas vezes.": "Tap ⏩. Train 3 passes the final signal, which is already green, and parks on the next turn. With ▶, you would need to tap twice.",
+  "Toque em ▶ para estacionar o trem 3 na plataforma 3. O caminho final está livre, então ele chega em um único turno.": "Tap ▶ to park Train 3 at Platform 3. The final stretch is clear, so it arrives in one turn.",
   "Primeiro cruzamento": "First Junction",
   "Ramais da colheita": "Harvest Branch Lines",
   "Entrada da cidade": "City Approach",
@@ -733,7 +729,7 @@ const english={
   "A alavanca move as agulhas até a nova rota encaixar.": "The lever moves the switch blades until the new route locks in.",
   "Leve cada trem à plataforma do mesmo número. Use os semáforos para segurar ou liberar os trens e as chaves para escolher o caminho.": "Send each train to the platform with the matching number. Use signals to hold or release trains, and switches to set their routes.",
   "Ajuste os controles antes de tocar no ▶ amarelo. Cada toque avança um turno e move os trens liberados. Colisão ou plataforma errada dá 0 estrelas.": "Set the signals and switches before tapping the yellow ▶ button. Each tap advances a turn and moves cleared trains. A collision or a wrong platform gives you 0 stars.",
-  "Nesta fase, vença em até 6 turnos para ganhar 3 estrelas, em 7 ou 8 para ganhar 2, ou em 9 ou mais para ganhar 1. As metas mudam por fase e aparecem no mapa.": "Finish in up to 6 turns for 3 stars, in 7 or 8 for 2, or in 9 or more for 1. Star targets vary by level and appear on the map.",
+  "Nesta fase, vença em até 5 turnos para ganhar 3 estrelas, em 6 ou 7 para ganhar 2, ou em 8 ou mais para ganhar 1. As metas mudam por fase e aparecem no mapa.": "Finish in up to 5 turns for 3 stars, in 6 or 7 for 2, or in 8 or more for 1. Star targets vary by level and appear on the map.",
   "Toque em 2D para manobrar por dois turnos com o pátio visto de cima. A partir da fase 2, você pode escolher entre 2D e 3D.": "Tap 2D to play two turns with an overhead view. From Level 2 onward, you can choose between 2D and 3D.",
   "Você fez dois turnos em 2D. Agora toque em 3D para terminar o tutorial em perspectiva.": "You played two turns in 2D. Tap 3D to finish the tutorial in perspective.",
   "Você também pode usar os dedos para navegar no 3D. Arraste com um dedo para mover a câmera. Com dois dedos, deslize para girar ou inclinar e faça uma pinça para ajustar o zoom.": "You can also navigate the 3D view with your fingers. Drag with one finger to move the camera. Swipe with two fingers to rotate or tilt, and pinch to zoom.",
@@ -763,7 +759,6 @@ const english={
   "Todos os trens chegaram em ": "All trains arrived in "
 };
 const spanish={
-  "Sinal final": "Señal final",
   "A partir daqui, você pode escolher a dificuldade de cada fase.": "A partir de aquí, puedes elegir la dificultad de cada nivel.",
   "Escolher dificuldade": "Elegir dificultad",
   "Próxima fase": "Siguiente nivel",
@@ -771,7 +766,7 @@ const spanish={
   "Continuar em": "Continuar en",
   "Mudar dificuldade": "Cambiar dificultad",
   "Contador de turnos": "Contador de turnos",
-  "O contador Turno mostra quantos turnos você já usou. Ele aumenta quando pelo menos um trem avança. No avanço contínuo, ele conta cada turno executado.": "El contador de turnos muestra cuántos turnos has usado. Aumenta cuando avanza al menos un tren. En el avance continuo, cuenta cada turno ejecutado.",
+  "O contador Turno mostra quantos turnos você já usou. Ele aumenta quando pelo menos um trem avança.": "El contador de turnos muestra cuántos turnos has usado. Aumenta cuando avanza al menos un tren.",
   "Escolha um save": "Elige una partida",
   "Escolha o save para excluir": "Elige una partida para borrar",
   "Excluir save": "Borrar partida",
@@ -815,7 +810,7 @@ const spanish={
   "Entendi": "Entendido",
   "Viajar ao próximo mapa": "Viajar al siguiente mapa",
   "Ver epílogo": "Ver epílogo",
-  "Toque em ⏩. O trem 3 vai passar pelo sinal final, que já está verde, e estacionar no turno seguinte. Com ▶, você precisaria tocar duas vezes.": "Pulsa ⏩. El tren 3 pasa la señal final, que ya está en verde, y se estaciona en el turno siguiente. Con ▶, tendrías que pulsar dos veces.",
+  "Toque em ▶ para estacionar o trem 3 na plataforma 3. O caminho final está livre, então ele chega em um único turno.": "Pulsa ▶ para estacionar el tren 3 en el andén 3. El tramo final está libre y el tren llega en un solo turno.",
   "Primeiro cruzamento": "Primer cruce",
   "Ramais da colheita": "Ramales de la cosecha",
   "Entrada da cidade": "Entrada a la ciudad",
@@ -891,7 +886,7 @@ const spanish={
   "A alavanca move as agulhas até a nova rota encaixar.": "La palanca mueve las agujas hasta encajarlas en la nueva ruta.",
   "Leve cada trem à plataforma do mesmo número. Use os semáforos para segurar ou liberar os trens e as chaves para escolher o caminho.": "Lleva cada tren al andén de su mismo número. Usa las señales para detener o liberar los trenes y los desvíos para elegir el camino.",
   "Ajuste os controles antes de tocar no ▶ amarelo. Cada toque avança um turno e move os trens liberados. Colisão ou plataforma errada dá 0 estrelas.": "Ajusta los controles antes de pulsar el botón amarillo ▶. Cada pulsación avanza un turno y mueve los trenes liberados. Si hay una colisión o llegas al andén equivocado, obtendrás 0 estrellas.",
-  "Nesta fase, vença em até 6 turnos para ganhar 3 estrelas, em 7 ou 8 para ganhar 2, ou em 9 ou mais para ganhar 1. As metas mudam por fase e aparecem no mapa.": "Completa este nivel en hasta 6 turnos para ganar 3 estrellas, en 7 u 8 para ganar 2, o en 9 o más para ganar 1. Las metas cambian según el nivel y aparecen en el mapa.",
+  "Nesta fase, vença em até 5 turnos para ganhar 3 estrelas, em 6 ou 7 para ganhar 2, ou em 8 ou mais para ganhar 1. As metas mudam por fase e aparecem no mapa.": "Completa este nivel en hasta 5 turnos para ganar 3 estrellas, en 6 o 7 para ganar 2, o en 8 o más para ganar 1. Las metas cambian según el nivel y aparecen en el mapa.",
   "Toque em 2D para manobrar por dois turnos com o pátio visto de cima. A partir da fase 2, você pode escolher entre 2D e 3D.": "Pulsa 2D para hacer dos turnos con una vista cenital del patio. A partir del nivel 2 puedes elegir entre 2D y 3D.",
   "Você fez dois turnos em 2D. Agora toque em 3D para terminar o tutorial em perspectiva.": "Has jugado dos turnos en 2D. Pulsa 3D para terminar el tutorial en perspectiva.",
   "Você também pode usar os dedos para navegar no 3D. Arraste com um dedo para mover a câmera. Com dois dedos, deslize para girar ou inclinar e faça uma pinça para ajustar o zoom.": "También puedes navegar por la vista 3D con los dedos. Arrastra con un dedo para mover la cámara. Con dos, desliza para girar o inclinar y pellizca para ajustar el zoom.",
@@ -991,8 +986,6 @@ const spanishUI={
   "‹ Map": "‹ Mapa",
   "View mode": "Modo de vista",
   "Hint": "Pista",
-  "Continuous dispatch": "Avance continuo",
-  "⏩ Run route": "⏩ Avance continuo",
   "Restart level": "Reiniciar nivel",
   "Restart": "Reiniciar",
   "Continue": "Continuar",
@@ -1063,7 +1056,7 @@ const tutorialApproaches=[
   {side:'west',path:['border3','outer3','far3','bend3','start3','in3'].map(key=>tutorialNodes[key]),delay:780,time:4320}
 ];
 const campaign=[
-  {title:'Primeiro cruzamento',area:'Tutorial',theme:'field',best:6,medium:8},
+  {title:'Primeiro cruzamento',area:'Tutorial',theme:'field',best:5,medium:7},
   {title:'Ramais da colheita',arrivals:[0,2,0],entryFocus:'west',area:'Campo',theme:'field',layout:'fan',order:[1,2],best:8,medium:12},
   {title:'Entrada da cidade',arrivals:[1,2,0],entryFocus:'north',area:'Cidade',theme:'city',layout:'fan',order:[1,2,3],best:9,medium:13},
   {title:'Bairro ferroviário',arrivals:[0,1,2],entryFocus:'south',area:'Cidade',theme:'city',layout:'spine',order:[1,2,3],best:9,medium:13},
@@ -1199,8 +1192,7 @@ function tutorialNetwork(){
     ],
     signals:[
       {id:'s2',key:'open2',from:'in2',to:'j',point:[204,137],label:'Sinal 2'},
-      {id:'s3',key:'open3',from:'in3',to:'j',point:[204,392],label:'Sinal 3'},
-      {id:'s-final',key:'tutorialFinalOpen',from:'d',to:'p3',point:[828,371],label:'Sinal final',initiallyOpen:true}
+      {id:'s3',key:'open3',from:'in3',to:'j',point:[204,392],label:'Sinal 3'}
     ]
   };
 }
@@ -2183,7 +2175,6 @@ function throwSwitch(id,key){
   switchMotion.frame=requestAnimationFrame(tick);
 }
 function reset(){
-  continuousRun=false;
   clearHint();
   if(approach)cancelAnimationFrame(approach.frame);
   approach=null;
@@ -2259,25 +2250,6 @@ function startApproach(){
   }
   approach.frame=requestAnimationFrame(tick);
 }
-let continuousRun=false;
-function continueDispatch(){
-  if(!continuousRun)return;
-  const next=nextTrainPositions(state);
-  if(state.result||departureWindow(network.dispatch,network.positions,state.positions,next)||
-    !next.some((p,i)=>p!==state.positions[i])){
-    continuousRun=false;
-    return;
-  }
-  requestAnimationFrame(()=>{
-    if(!continuousRun||el('game').hidden)return;
-    if(el('app').inert){
-      continuousRun=false;
-      render();
-      return;
-    }
-    playTurn();
-  });
-}
 function playTurn(){
   if(animation || approach || state.result || el('signal-warning').open)return;
   const routes=nextTrainRoutes(state);
@@ -2286,7 +2258,6 @@ function playTurn(){
   const moving=next.positions.some((p,i)=>p!==state.positions[i]);
   const windowGroup=departureWindow(network.dispatch,network.positions,state.positions,next.positions);
   if(!moving||windowGroup){
-    continuousRun=false;
     showGameNotice(windowGroup?tr('Partida coordenada'):tr('Trens aguardando'),
       windowGroup?departureInstruction(windowGroup):tr('Libere o sinal de pelo menos um dos trens para seguir.'));
     return;
@@ -2300,7 +2271,6 @@ function playTurn(){
     paths.forEach((path,i)=>histories[i].push(...path));
     state=next;
     saveVictory();
-    continueDispatch();
     render();
     return;
   }
@@ -2314,7 +2284,6 @@ function playTurn(){
       state=next;
       animation=null;
       saveVictory();
-      continueDispatch();
       render();
       return;
     }
@@ -2348,7 +2317,7 @@ function updateDepartureNote(){
 function initial(){
   const start={positions:[...network.positions],headings:network.positions.map(()=>0),turn:0,result:'',
     message:currentLevel===0?tr('Os trens 2 e 3 aguardam seus próprios semáforos.'):tr('Leve cada trem à plataforma do mesmo número.')};
-  for(const control of controls)start[control.key]=Boolean(control.initiallyOpen||network.preset?.switches.has(control.key)||network.preset?.signal===control.key);
+  for(const control of controls)start[control.key]=Boolean(network.preset?.switches.has(control.key)||network.preset?.signal===control.key);
   return start;
 }
 function nextTrainRoutes(s){
@@ -3373,7 +3342,7 @@ function normalStopMarker(from,stop){
   return (dx*ex+dy*ey)>.94*Math.hypot(dx,dy)*Math.hypot(ex,ey);
 }
 function drawNextStops(project,offsetX=0,offsetY=0){
-  if(difficulty==='hard'||continuousRun||animation||approach||switchMotion||state.result)return;
+  if(difficulty==='hard'||animation||approach||switchMotion||state.result)return;
   const next=nextTrainPositions(state);
   if(departureWindow(network.dispatch,network.positions,state.positions,next))return;
   const stops=new Map();
@@ -3805,13 +3774,13 @@ const guideSteps=[
   ['b','Toque na alavanca B para apontar para a plataforma 2.'],
   ['step','Toque em ▶ para estacionar o trem 2 na plataforma 2. Quando o trecho final não tem desvios nem semáforos, o trem segue direto.'],
   ['b','O trem 3 chegou à chave B. Toque na alavanca B para apontar para a plataforma 3.'],
-  ['run-route','Toque em ⏩. O trem 3 vai passar pelo sinal final, que já está verde, e estacionar no turno seguinte. Com ▶, você precisaria tocar duas vezes.']
+  ['step','Toque em ▶ para estacionar o trem 3 na plataforma 3. O caminho final está livre, então ele chega em um único turno.']
 ];
 const cameraLessons=[
   {targets:['guide-continue'],heading:'Objetivo',text:'Leve cada trem à plataforma do mesmo número. Use os semáforos para segurar ou liberar os trens e as chaves para escolher o caminho.'},
   {targets:['guide-continue'],heading:'Turnos e segurança',text:'Ajuste os controles antes de tocar no ▶ amarelo. Cada toque avança um turno e move os trens liberados. Colisão ou plataforma errada dá 0 estrelas.'},
-  {targets:['guide-continue'],hint:'turn',heading:'Contador de turnos',text:'O contador Turno mostra quantos turnos você já usou. Ele aumenta quando pelo menos um trem avança. No avanço contínuo, ele conta cada turno executado.'},
-  {targets:['guide-continue'],heading:'Como ganhar estrelas',text:'Nesta fase, vença em até 6 turnos para ganhar 3 estrelas, em 7 ou 8 para ganhar 2, ou em 9 ou mais para ganhar 1. As metas mudam por fase e aparecem no mapa.'},
+  {targets:['guide-continue'],hint:'turn',heading:'Contador de turnos',text:'O contador Turno mostra quantos turnos você já usou. Ele aumenta quando pelo menos um trem avança.'},
+  {targets:['guide-continue'],heading:'Como ganhar estrelas',text:'Nesta fase, vença em até 5 turnos para ganhar 3 estrelas, em 6 ou 7 para ganhar 2, ou em 8 ou mais para ganhar 1. As metas mudam por fase e aparecem no mapa.'},
 
   {targets:['guide-continue'],heading:'Gestos no 3D',text:'Você também pode usar os dedos para navegar no 3D. Arraste com um dedo para mover a câmera. Com dois dedos, deslize para girar ou inclinar e faça uma pinça para ajustar o zoom.'},
   {targets:['view-2d'],text:'Toque em 2D para manobrar por dois turnos com o pátio visto de cima. A partir da fase 2, você pode escolher entre 2D e 3D.'},
@@ -3858,7 +3827,7 @@ function completeCameraLesson(id){
 }
 function updateGuide(){
   const tutorial=currentLevel===0,step=guideSteps[guideIndex];
-  const busy=Boolean(continuousRun||animation||switchMotion||approach||state.result);
+  const busy=Boolean(animation||switchMotion||approach||state.result);
   const lesson=tutorial&&!busy?activeCameraLesson():null;
   el('hint').disabled=busy;
   const remaining=difficulties.find(item=>item.id===difficulty).hints-hintsUsed;
@@ -3867,14 +3836,13 @@ function updateGuide(){
   el('restart-level').disabled=tutorial && state.result!=='win';
   el('view-2d').disabled=tutorial && guideBasics!==switchTo2DLesson;
   el('view-3d').disabled=tutorial && guideBasics===returnTo3DLesson && guideIndex<practiceSteps;
-  for(const id of [...controls.map(control=>control.id),'step','run-route']){
+  for(const id of [...controls.map(control=>control.id),'step']){
     const enabled=!busy && (!tutorial||(!lesson&&id===step?.[0]));
     el(id).disabled=!enabled;
     el(id).classList.toggle('active',enabled&&(tutorial || id==='step'));
   }
   for(const id of lessonButtons)el(id).classList.toggle('tutorial-target',
     Boolean(lesson&&(lesson.targets.includes(id)||lesson.hint===id)));
-  el('run-route').classList.toggle('tutorial-target',tutorial&&!busy&&!lesson&&step?.[0]==='run-route');
   const wrap=tutorialWrapUp();
   el('guide-continue').hidden=!wrap&&!lesson?.targets.includes('guide-continue');
   el('guide').hidden=!tutorial||Boolean(state.result&&!wrap);
@@ -3909,7 +3877,7 @@ function updateGuide(){
   talk(start);
 }
 function guideAction(id,key){
-  if(el('app').inert || continuousRun || animation || switchMotion || approach || state.result)return;
+  if(el('app').inert || animation || switchMotion || approach || state.result)return;
   if(currentLevel===0){
     if(activeCameraLesson()||guideSteps[guideIndex]?.[0]!==id)return;
     guideIndex++;
@@ -3918,7 +3886,6 @@ function guideAction(id,key){
   if(controls.find(control=>control.id===id)?.routes)throwSwitch(id,key);
   else if(key){state[key]=!state[key];render();}
   else {
-    continuousRun=id==='run-route';
     playTurn();
   }
 }
@@ -3948,7 +3915,7 @@ function hintCommand(control,on){
   return tr('Ajuste ')+controlText(control.label)+tr(' para ')+destination+'.';
 }
 function requestHint(){
-  if(el('app').inert||continuousRun||animation||switchMotion||approach||state.result)return;
+  if(el('app').inert||animation||switchMotion||approach||state.result)return;
   if(difficulty==='hard'){
     showGameNotice(tr('Dicas indisponíveis'),tr('O modo Difícil não tem dicas. Volte ao mapa e selecione Fácil ou Normal para jogar com ajuda.'));
     return;
@@ -4060,7 +4027,6 @@ document.addEventListener('click',event=>{
   if(!audioContext || audioContext.state==='suspended')beginSoundtrack();
 },true);
 el('step').onclick=()=>guideAction('step');
-el('run-route').onclick=()=>guideAction('run-route');
 el('hint').onclick=requestHint;
 el('hint-retry').onclick=()=>startLevel(currentLevel,difficulty,true);
 el('restart-level').onclick=()=>{
@@ -4142,7 +4108,6 @@ function restoreMenu(saved){
     if(restoredNetwork.preset)restoredNetwork.preset.switches=new Set(restoredNetwork.preset.switches);
     selectNetwork(trailStop,restoredNetwork);
     state=game.state;
-    if(trailStop===0)state.tutorialFinalOpen=true;
     histories=game.histories;
     viewMode=game.viewMode==='2d'?'2d':'3d';
     Object.assign(mapCamera,game.camera);
@@ -4439,7 +4404,7 @@ function chooseSave(slot){
   activeSave=slot;
   saveData=loadSave(slot)||{progress:{},reached:0};
   progress=saveData.progress||{};
-  trailStop=null;state=null;continuousRun=false;
+  trailStop=null;state=null;
   difficulty='normal';hintsUsed=0;viewMode='3d';guideView='';
   selectedCrew=saveData.crew==='woman'?'woman':'man';
   selectedTone=Object.prototype.hasOwnProperty.call(skinTones,saveData.tone)?saveData.tone:'light';
