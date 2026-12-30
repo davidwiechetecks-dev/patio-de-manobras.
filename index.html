@@ -2954,25 +2954,25 @@ function pine(x,y,r){
 function signalColor(on){
   return on?'#83f5a0':'#ff7168';
 }
+const yardEquipmentScale=()=>currentLevel===0?1:.48*railUnit();
 function signal3D(control,on){
-  const [x,y]=control.point;
-  block(x-8,y-8,0,16,16,3,'#847a61');
-  block(x-2,y-2,3,4,4,33,'#59655c');
-  block(x-8,y-8,33,16,16,26,'#272f2d');
-  // Center each lens on its housing face so the depth sort keeps it in front.
+  const [x,y]=control.point,unit=yardEquipmentScale();
+  block(x-8*unit,y-8*unit,0,16*unit,16*unit,3*unit,'#847a61');
+  block(x-2*unit,y-2*unit,3*unit,4*unit,4*unit,33*unit,'#59655c');
+  block(x-8*unit,y-8*unit,33*unit,16*unit,16*unit,26*unit,'#272f2d');
   for(const [dx,dy] of [[0,-1],[1,0],[0,1],[-1,0]]){
     const lens=Array.from({length:12},(_,i)=>{
       const angle=i*Math.PI/6,side=Math.cos(angle)*4.2;
-      return [x+dx*8.2-dy*side,y+dy*8.2+dx*side,46+Math.sin(angle)*4.2];
+      return [x+(dx*8.2-dy*side)*unit,y+(dy*8.2+dx*side)*unit,(46+Math.sin(angle)*4.2)*unit];
     });
     face(lens,signalColor(on));
   }
-  return {x,y,on,label:controlText(control.label)};
+  return {x,y,on,label:controlText(control.label),unit};
 }
-function drawSignalLabel3D(project,{x,y,on,label},pixels,labels){
-  const [sx,sy]=project([x,y,46]);
+function drawSignalLabel3D(project,{x,y,on,label,unit},pixels,labels){
+  const [sx,sy]=project([x,y,46*unit]);
   if(sx<12||sx>988||sy<18||sy>490)return;
-  const top=Math.min(...[[-8,-8],[8,-8],[8,8],[-8,8]].map(([dx,dy])=>project([x+dx,y+dy,59])[1]));
+  const top=Math.min(...[[-8,-8],[8,-8],[8,8],[-8,8]].map(([dx,dy])=>project([x+dx*unit,y+dy*unit,59*unit])[1]));
   const labelSize=Math.max(15,10*pixels);
   ctx.font='800 '+labelSize+'px system-ui';
   const halfWidth=ctx.measureText(label).width/2+3;
@@ -3414,13 +3414,15 @@ function drawSwitch3D(control,position){
   const [x,y]=nodes[control.from], [normal,diverging]=control.routes;
   const end=nodes[normal].map((value,i)=>value+(nodes[diverging][i]-value)*position);
   const [bx,by]=switchHousings.get(control.id);
-  const angle=Math.atan2(end[1]-y,end[0]-x), handleX=bx+(position-.5)*17;
-  for(const side of [-4,4])beam(x-24,y+side+(position-.5)*5,1.3,x+33*Math.cos(angle),y+33*Math.sin(angle)+side,1.3,2.1,'#ded9bf');
-  block(bx-14,by-9,0,28,18,3,'#6d7265');
-  beam(x-16,y,1,bx-8,by,2,2,'#958f78');
-  beam(bx,by,4,handleX,by,18,3.9,'#555f54');
-  ellipsoid(world,handleX,by,18,3.8,3.8,3.8,'#ffb45f',8,3);
-  return [bx,by+15,4,control.id.toUpperCase(),'#ffda83'];
+  const unit=yardEquipmentScale(),gauge=railUnit();
+  const angle=Math.atan2(end[1]-y,end[0]-x),handleX=bx+(position-.5)*17*unit;
+  for(const side of [-4*gauge,4*gauge])beam(x-24*gauge,y+side+(position-.5)*5*gauge,1.3*gauge,
+    x+33*gauge*Math.cos(angle),y+33*gauge*Math.sin(angle)+side,1.3*gauge,2.1*gauge,'#ded9bf');
+  block(bx-14*unit,by-9*unit,0,28*unit,18*unit,3*unit,'#6d7265');
+  beam(x-16*gauge,y,unit,bx-8*unit,by,2*unit,2*unit,'#958f78');
+  beam(bx,by,4*unit,handleX,by,18*unit,3.9*unit,'#555f54');
+  ellipsoid(world,handleX,by,18*unit,3.8*unit,3.8*unit,3.8*unit,'#ffb45f',8,3);
+  return [bx,by+15*unit,4*unit,control.id.toUpperCase(),'#ffda83'];
 }
 function motionFraction(t,arrival){return arrival?1-(1-t)**2.6:t*t*(3-2*t);}
 function getTrainFrame(index){
@@ -3492,33 +3494,36 @@ function drawTrain2D(path,index,headlight){
   text(String(index+1),x,y-22*railUnit(),17/(currentLevel===0?1:cameraScale()),color);
 }
 function drawSignal2D(control,on){
-  const [x,y]=control.point;
-  box(x-8,y+6,16,6,'#716853');box(x-2,y-2,4,11,'#59655c');
-  box(x-9,y-12,18,18,'#252e2b');
-  circle(x,y-8,4.5,signalColor(on));
+  const [x,y]=control.point,unit=yardEquipmentScale();
+  ctx.save();
+  ctx.translate(x,y);ctx.scale(unit,unit);
+  box(-8,6,16,6,'#716853');box(-2,-2,4,11,'#59655c');
+  box(-9,-12,18,18,'#252e2b');
+  circle(0,-8,4.5,signalColor(on));
+  ctx.restore();
 }
-function drawSignalLabels2D(frames,offsetX,offsetY){
+function drawSignalLabels2D(frames,project){
   const scale=trainScale();
   const occupied=frames.filter(frame=>!frame.hidden).flatMap(frame=>{
     const cars=dispatchModel.offsets.map(distance=>{
       const [x,y]=trainPose(frame.path,distance*scale);
-      return [x,y,17*scale,17*scale];
+      return [...project([x,y]),12,9];
     });
     const [x,y]=trainPose(frame.path,0);
-    cars.push([x,y-22,10,11]);
+    cars.push([...project([x,y-22*railUnit()]),10,11]);
     return cars;
   });
   for(const control of network.signals){
-    const [x,y]=control.point;
-    if(x+offsetX<0||x+offsetX>1000||y+offsetY<0||y+offsetY>500)continue;
+    const [x,y]=project(control.point);
+    if(x<0||x>1000||y<0||y>500)continue;
     const label=controlText(control.label),fontSize=15,halfHeight=11;
     ctx.font='800 '+fontSize+'px system-ui';
     const halfWidth=Math.ceil(ctx.measureText(label).width/2)+6;
     const side=halfWidth+24;
-    const candidates=[[0,-36],[side,-18],[-side,-18],[0,38],[side,27],[-side,27],[0,-64],[0,66]]
+    const candidates=[[0,-24],[side,-18],[-side,-18],[0,38],[side,27],[-side,27],[0,-64],[0,66]]
       .map(([dx,dy])=>[
-        clamp(x+dx,halfWidth+4-offsetX,996-halfWidth-offsetX),
-        clamp(y+dy,halfHeight+4-offsetY,496-halfHeight-offsetY)
+        clamp(x+dx,halfWidth+4,996-halfWidth),
+        clamp(y+dy,halfHeight+4,496-halfHeight)
       ]);
     const [lx,ly]=candidates.find(([cx,cy])=>occupied.every(([ox,oy,w,h])=>
       Math.abs(cx-ox)>w+halfWidth+3||Math.abs(cy-oy)>h+halfHeight+3))||candidates[0];
@@ -3534,19 +3539,23 @@ function drawSwitch2D(control,on){
   const [normal,diverging]=control.routes;
   const angle=Math.atan2(nodes[normal][1]-y,nodes[normal][0]-x)*(1-position)
     +Math.atan2(nodes[diverging][1]-y,nodes[diverging][0]-x)*position;
-  const endX=x+35*Math.cos(angle),endY=y+35*Math.sin(angle);
+  const unit=yardEquipmentScale(),gauge=railUnit();
+  const endX=x+35*gauge*Math.cos(angle),endY=y+35*gauge*Math.sin(angle);
   const [bx,by]=switchHousings.get(control.id);
-  const handleX=bx+12*Math.sin((position*2-1)*.82),handleY=by+1-8*Math.cos((position*2-1)*.82);
-  line(x-18,y+(position-.5)*9,bx-8,by,'#393b30',5);
-  line(x-18,y+(position-.5)*9,bx-8,by,'#949b8c',2);
-  for(const side of [-4,4]){
+  for(const side of [-4*gauge,4*gauge]){
     const toX=endX-side*Math.sin(angle),toY=endY+side*Math.cos(angle);
-    line(x-25,y+side+(position-.5)*5,toX,toY,'#282c26',4.3);
-    line(x-25,y+side+(position-.5)*5,toX,toY,'#e2d9c0',2.2);
+    const fromX=x-25*gauge,fromY=y+side+(position-.5)*5*gauge;
+    line(fromX,fromY,toX,toY,'#282c26',4.3*gauge);
+    line(fromX,fromY,toX,toY,'#e2d9c0',2.2*gauge);
   }
-  box(bx-14,by-9,28,18,'#252b26');box(bx-12,by-7,24,14,'#62665a');
-  line(bx,by,handleX,handleY,'#252825',7);line(bx,by,handleX,handleY,'#bcc2b1',3.4);
-  circle(handleX,handleY,5,'#efb86d');text(control.id.toUpperCase(),bx,by+19,16,'#ffd581');
+  line(x-18*gauge,y,bx,by,'#949b8c',2*unit);
+  ctx.save();
+  ctx.translate(bx,by);ctx.scale(unit,unit);
+  const handleX=12*Math.sin((position*2-1)*.82),handleY=1-8*Math.cos((position*2-1)*.82);
+  box(-14,-9,28,18,'#252b26');box(-12,-7,24,14,'#62665a');
+  line(0,0,handleX,handleY,'#252825',7);line(0,0,handleX,handleY,'#bcc2b1',3.4);
+  circle(handleX,handleY,5,'#efb86d');
+  ctx.restore();
 }
 let ground2D;
 function drawTree2D(x,y,r){
@@ -3702,13 +3711,13 @@ function draw2D(){
     drawTrain2D(frame.path,i,frame.headlight);
   }
   drawGrainLoad(null,frames);
-  drawSignalLabels2D(frames,0,0);
   drawNextStops(point=>point,0,0);
   if(new Set(state.positions).size!==state.positions.length){
     const crash=state.positions.find((id,i)=>state.positions.indexOf(id)!==i);
     circle(...nodes[crash],22,'#b84939');text('!',...nodes[crash],25);
   }
   ctx.restore();
+  drawSignalLabels2D(frames,([x,y])=>[offsetX+x*zoom,offsetY+y*zoom]);
 }
 function groupGround(){
   const buckets=new Map();
@@ -3835,7 +3844,7 @@ function draw(){
     const {id}=control;
     const label=control.routes?id.toUpperCase():controlText(control.label);
     const point=control.routes?switchHousings.get(control.id):control.point;
-    const coords=[...point,control.routes?10:46];
+    const coords=[...point,(control.routes?10:46)*yardEquipmentScale()];
     const [x,y]=project(coords);
     const button=el(id);
     const pinX=clamp(x,85,915),pinY=clamp(y,48,391);
