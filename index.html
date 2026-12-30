@@ -2601,7 +2601,7 @@ function projectYard2D([x,y]){
 function mapHomeX(){return initialCamera.x;}
 function mapHomeY(){return initialCamera.y;}
 function resetMapCamera(){
-  Object.assign(mapCamera,initialCamera,{zoom:portThemes.has(layoutTheme())?.88:initialCamera.zoom});
+  Object.assign(mapCamera,initialCamera,{zoom:currentLevel===0?initialCamera.zoom:.96});
   followTrain=null;
 }
 function changeElevation(delta){
