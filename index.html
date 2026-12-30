@@ -1442,6 +1442,10 @@ function bestDifficulty(index){
   return difficulties.findLast(mode=>phaseRecord(index,mode.id));
 }
 function phaseRecord(index,mode){
+  if(index===0&&!mode)return difficulties.reduce((best,item)=>{
+    const record=phaseRecord(0,item.id);
+    return betterRecord(record,best)?record:best;
+  },undefined);
   const earned=mode??bestDifficulty(index)?.id;
   return earned?progress[difficultyKey(index,earned)]:undefined;
 }
@@ -1974,8 +1978,8 @@ function renderTrail(){
     const stars=document.createElement('span');stars.className='world-stars';
     if(best){
       const mode=bestDifficulty(i);
-      stars.append(trophy(mode.metal),'★'.repeat(best.stars)+'☆'.repeat(3-best.stars));
-      button.setAttribute('aria-label',button.getAttribute('aria-label')+' · '+tr(mode.label));
+      stars.append(trophy(i===0?difficulties[2].metal:mode.metal),'★'.repeat(best.stars)+'☆'.repeat(3-best.stars));
+      if(i!==0)button.setAttribute('aria-label',button.getAttribute('aria-label')+' · '+tr(mode.label));
       button.append(number,stars);
     }else button.append(number);
     if(!available){
@@ -4222,6 +4226,11 @@ el('difficulty-confirm').onclick=()=>{
 };
 el('trail-play').onclick=()=>{
   if(trailMoving||!el('tutorial-prompt').hidden)return;
+  if(trailStop===0){
+    difficulty='normal';
+    setTutorialPrompt('offer');
+    return;
+  }
   showDifficultyList();
   difficultyDialog.showModal();
 };
