@@ -360,6 +360,7 @@ html.app-fits-screen #start.center-button{padding-inline:27px}
 #game.mobile-game[data-mode="2d"] #turn{text-align:center}
 /* The hit area must never paint over the signal head. */
 #game .hotspot.signal{background:transparent}
+#game .hotspot:not(.advance):not(.signal):not(.active){background:transparent}
 .scene[data-mode="2d"] .hotspot.signal::after,
 .scene[data-mode="3d"] .hotspot[data-on-board="true"]::after{display:none}
 .scene[data-mode="3d"] .hotspot.signal[data-on-board="false"]::after{
