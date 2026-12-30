@@ -379,8 +379,9 @@ html.app-fits-screen #start.center-button{padding-inline:27px}
   display:grid;grid-template-columns:23px minmax(0,1fr) auto;align-items:center;gap:7px;
   min-height:34px;padding:4px 8px;text-align:left;color:#fff2ca
 }
-.difficulty-option small{grid-column:2 / -1;color:#e5d7b2;line-height:1.15}
 .difficulty-trophy{width:21px;height:21px;display:block;fill:currentColor}
+.difficulty-option > span{line-height:1.15}
+.difficulty-option .difficulty-trophy{justify-self:center;transform:translateY(-.5px)}
 .difficulty-stars{white-space:nowrap;color:#ffda85}
 #difficulty-details p{margin:5px 0 8px;line-height:1.3}
 #difficulty-remember{display:flex;align-items:center;gap:6px}
@@ -419,7 +420,8 @@ html.app-fits-screen #start.center-button{padding-inline:27px}
 .world-map-stage{position:relative;width:100%;height:100%}
 .world-node{width:clamp(18px,min(5.7cqw,12cqh),27px);height:clamp(18px,min(5.7cqw,12cqh),27px);border-width:1.5px}
 .world-node .world-number{font-size:clamp(.62rem,min(3.1cqw,6cqh),.86rem)}
-.world-stars{font-size:clamp(7px,4.4cqh,11px)}
+.world-stars{display:inline-flex;align-items:center;gap:2px;font-size:clamp(7px,4.4cqh,11px);line-height:1}
+.world-stars .difficulty-trophy{width:1em;height:1em;flex:none}
 .world-lock{scale:.72;transform-origin:bottom right}
 #world-tabs button[aria-pressed="true"]{background:#efd285;color:#262a20}
 </style>
@@ -579,6 +581,8 @@ html.app-fits-screen #start.center-button{padding-inline:27px}
 const el=id=>document.getElementById(id);
 const ctx=el('yard').getContext('2d');
 const english={
+  "Dificuldades": "Difficulties",
+  "A partir da fase 2, escolha qualquer dificuldade e repita quando quiser. Fácil tem dicas ilimitadas e todos os marcadores. Normal tem duas dicas e alguns marcadores intermediários. Difícil dispensa dicas e marcadores.": "From Level 2, choose any difficulty and replay whenever you like. Easy has unlimited hints and all markers. Normal has two hints and some intermediate markers. Hard has no hints or markers.",
   "Fácil": "Easy",
   "Normal": "Normal",
   "Difícil": "Hard",
@@ -589,8 +593,6 @@ const english={
   "Neste modo, você manobra sem dicas e sem marcadores de próxima parada.": "In this mode, you dispatch trains without hints or next-stop markers.",
   "Deseja jogar nesta dificuldade?": "Play on this difficulty?",
   "Não mostrar novamente": "Don’t show again",
-  "Conclua a fase anterior nesta dificuldade.": "Complete the previous level on this difficulty.",
-  "Cada dificuldade tem seu próprio progresso.": "Each difficulty has its own progress.",
   "Dicas esgotadas": "No hints remaining",
   "Você já usou as duas dicas. Volte ao mapa e selecione Fácil se precisar de mais ajuda.": "You’ve used both hints. Return to the map and select Easy for more help.",
   "Dicas indisponíveis": "Hints unavailable",
@@ -718,6 +720,8 @@ const english={
   "Todos os trens chegaram em ": "All trains arrived in "
 };
 const spanish={
+  "Dificuldades": "Dificultades",
+  "A partir da fase 2, escolha qualquer dificuldade e repita quando quiser. Fácil tem dicas ilimitadas e todos os marcadores. Normal tem duas dicas e alguns marcadores intermediários. Difícil dispensa dicas e marcadores.": "Desde el nivel 2, elige cualquier dificultad y vuelve a jugar cuando quieras. Fácil tiene pistas ilimitadas y todos los marcadores. Normal tiene dos pistas y algunos marcadores intermedios. Difícil no tiene pistas ni marcadores.",
   "Fácil": "Fácil",
   "Normal": "Normal",
   "Difícil": "Difícil",
@@ -728,8 +732,6 @@ const spanish={
   "Neste modo, você manobra sem dicas e sem marcadores de próxima parada.": "En este modo, maniobras sin pistas ni marcadores de próxima parada.",
   "Deseja jogar nesta dificuldade?": "¿Quieres jugar en esta dificultad?",
   "Não mostrar novamente": "No volver a mostrar",
-  "Conclua a fase anterior nesta dificuldade.": "Completa el nivel anterior en esta dificultad.",
-  "Cada dificuldade tem seu próprio progresso.": "Cada dificultad tiene su propio progreso.",
   "Dicas esgotadas": "Pistas agotadas",
   "Você já usou as duas dicas. Volte ao mapa e selecione Fácil se precisar de mais ajuda.": "Ya usaste las dos pistas. Vuelve al mapa y selecciona Fácil si necesitas más ayuda.",
   "Dicas indisponíveis": "Pistas no disponibles",
@@ -1436,16 +1438,15 @@ const difficulties=[
 ];
 let difficulty='normal',hintsUsed=0;
 function difficultyKey(index,mode){return mode==='normal'?levelKey(index):mode+'/'+levelKey(index);}
-function phaseRecord(index,mode){
-  if(mode)return progress[difficultyKey(index,mode)];
-  return difficulties.map(item=>phaseRecord(index,item.id)).filter(Boolean)
-    .reduce((best,record)=>betterRecord(record,best)?record:best,undefined);
+function bestDifficulty(index){
+  return difficulties.findLast(mode=>phaseRecord(index,mode.id));
 }
-function unlocked(index,mode){
-  if(!campaign[index])return false;
-  if(index===0)return true;
-  return mode?Boolean(phaseRecord(index,mode)||phaseRecord(index-1,mode)):
-    difficulties.some(item=>unlocked(index,item.id));
+function phaseRecord(index,mode){
+  const earned=mode??bestDifficulty(index)?.id;
+  return earned?progress[difficultyKey(index,earned)]:undefined;
+}
+function unlocked(index){
+  return Boolean(campaign[index])&&(index===0||Boolean(phaseRecord(index)||phaseRecord(index-1)));
 }
 function layoutTheme(){return campaign[currentLevel].theme;}
 function selectNetwork(index,savedNetwork){
@@ -1971,8 +1972,12 @@ function renderTrail(){
     button.title=phaseTitle(spec);
     const number=document.createElement('span');number.className='world-number';number.textContent=i+1;
     const stars=document.createElement('span');stars.className='world-stars';
-    stars.textContent=best?'★'.repeat(best.stars)+'☆'.repeat(3-best.stars):'';
-    button.append(number,stars);
+    if(best){
+      const mode=bestDifficulty(i);
+      stars.append(trophy(mode.metal),'★'.repeat(best.stars)+'☆'.repeat(3-best.stars));
+      button.setAttribute('aria-label',button.getAttribute('aria-label')+' · '+tr(mode.label));
+      button.append(number,stars);
+    }else button.append(number);
     if(!available){
       const lock=document.createElement('span');lock.className='world-lock';
       lock.setAttribute('aria-hidden','true');button.append(lock);
@@ -3734,7 +3739,15 @@ function activeCameraLesson(){
 }
 const lessonButtons=[...new Set(cameraLessons.flatMap(lesson=>[...lesson.targets,...(lesson.hint?[lesson.hint]:[])]))];
 let guideIndex=0,guideBasics=0,guideView='',guideFrame=0;
+function tutorialWrapUp(){
+  return currentLevel===0&&state?.result==='win'&&!state.difficultyExplained;
+}
 function completeCameraLesson(id){
+  if(id==='guide-continue'&&tutorialWrapUp()){
+    state.difficultyExplained=true;
+    render();
+    return;
+  }
   if(currentLevel!==0||approach||state.result||el('game').hidden)return;
   if(!activeCameraLesson()?.targets.includes(id))return;
   clearHint();
@@ -3761,18 +3774,19 @@ function updateGuide(){
   for(const id of lessonButtons)el(id).classList.toggle('tutorial-target',
     Boolean(lesson&&(lesson.targets.includes(id)||lesson.hint===id)));
   el('run-route').classList.toggle('tutorial-target',tutorial&&!busy&&!lesson&&step?.[0]==='run-route');
-  el('guide-continue').hidden=!lesson?.targets.includes('guide-continue');
-  el('guide').hidden=!tutorial||Boolean(state.result);
-  const view=state.result?'done':approach?'approach':animation?'moving':switchMotion?'switching':
+  const wrap=tutorialWrapUp();
+  el('guide-continue').hidden=!wrap&&!lesson?.targets.includes('guide-continue');
+  el('guide').hidden=!tutorial||Boolean(state.result&&!wrap);
+  const view=wrap?'difficulty-wrap':state.result?'done':approach?'approach':animation?'moving':switchMotion?'switching':
     lesson?'camera-'+guideBasics:String(guideIndex);
   if(view===guideView)return;
   guideView=view;
   if(guideFrame)cancelAnimationFrame(guideFrame);
   guideFrame=0;
-  if(!tutorial||state.result||(!step&&!animation))return;
-  el('guide-count').textContent=lesson?tr(lesson.heading||'Controles')+' · '+(guideBasics+1)+tr(' de ')+cameraLessons.length:
+  if(!tutorial||(!wrap&&(state.result||(!step&&!animation))))return;
+  el('guide-count').textContent=wrap?tr('Dificuldades'):lesson?tr(lesson.heading||'Controles')+' · '+(guideBasics+1)+tr(' de ')+cameraLessons.length:
     approach?tr('Chegada ao pátio'):tr('Manobras · ')+Math.min(guideIndex+1,guideSteps.length)+tr(' de ')+guideSteps.length;
-  el('guide-text').textContent=tr(lesson?lesson.text:
+  el('guide-text').textContent=tr(wrap?'A partir da fase 2, escolha qualquer dificuldade e repita quando quiser. Fácil tem dicas ilimitadas e todos os marcadores. Normal tem duas dicas e alguns marcadores intermediários. Difícil dispensa dicas e marcadores.':lesson?lesson.text:
     approach?'Os trens estão chegando. Assim que pararem, vamos encaminhá-los aos terminais.':
     animation?'Os trens estão em movimento.':switchMotion?'A alavanca move as agulhas até a nova rota encaixar.':
     guideIndex===2&&difficulty==='normal'?'Em Normal, o marcador ▶ mostra algumas paradas intermediárias. Toque no botão ▶ amarelo para avançar.':
@@ -3884,7 +3898,8 @@ function render(){
   updateDepartureNote();
   el('turn').textContent=tr('Turno ')+state.turn;
   const won=state.result==='win';
-  if(state.result && el('award').hidden){
+  const showAward=Boolean(state.result)&&!tutorialWrapUp();
+  if(showAward && el('award').hidden){
     const count=won?starCount(state.turn):0;
     el('award').dataset.stars=count;
     el('award-title').textContent=starsLabel(count)+(won?'!':'');
@@ -3894,7 +3909,7 @@ function render(){
       star.classList.toggle('empty',index>=count);
     });
   }
-  el('award').hidden=!state.result;
+  el('award').hidden=!showAward;
   el('next-level').hidden=!won;
   el('next-level').textContent=tr(currentLevel===campaign.length-1?'Ver epílogo':
     worldFor(currentLevel+1)!==worldFor(currentLevel)?'Viajar ao próximo mapa':'Próxima Fase');
@@ -4026,7 +4041,7 @@ function restoreMenu(){
   if(Object.prototype.hasOwnProperty.call(skinTones,saved?.tone))selectedTone=saved.tone;
   if(Number.isInteger(saved?.stop)&&campaign[saved.stop]&&unlocked(saved.stop))trailStop=saved.stop;
   const game=saved?.game;
-  if(saved?.screen==='game' && trailStop!==null && unlocked(trailStop,difficulty) && game?.network?.nodes && game.state?.positions && game.histories){
+  if(saved?.screen==='game' && trailStop!==null && unlocked(trailStop) && game?.network?.nodes && game.state?.positions && game.histories){
     if(trailStop>=30&&trailStop<40&&!game.network.approaches[0].departure){
       startLevel(trailStop);
       return;
@@ -4061,7 +4076,7 @@ function showScreen(screen,focusId){
   void syncSoundtrack();
 }
 function startLevel(index=0,mode=difficulty,sameAttempt=false){
-  if(!unlocked(index,mode))return;
+  if(!unlocked(index))return;
   difficulty=mode;
   if(!sameAttempt)hintsUsed=0;
   arrivalShown=false;
@@ -4142,12 +4157,10 @@ function showDifficultyList(){
   const list=el('difficulty-list');
   list.replaceChildren();
   for(const mode of difficulties){
-    const available=unlocked(trailStop,mode.id);
     const count=phaseRecord(trailStop,mode.id)?.stars||0;
     const button=document.createElement('button');
     button.type='button';
     button.className='difficulty-option';
-    button.disabled=!available;
     const title=document.createElement('span');
     title.textContent=tr(mode.label);
     const stars=document.createElement('span');
@@ -4155,11 +4168,6 @@ function showDifficultyList(){
     stars.textContent='★'.repeat(count)+'☆'.repeat(3-count);
     stars.setAttribute('aria-label',starsLabel(count));
     button.append(trophy(mode.metal),title,stars);
-    if(!available){
-      const reason=document.createElement('small');
-      reason.textContent=tr('Conclua a fase anterior nesta dificuldade.');
-      button.append(reason);
-    }
     button.onclick=()=>bypassDifficultyInfo?launchDifficulty(mode):showDifficultyDetails(mode);
     list.append(button);
   }
@@ -4180,9 +4188,11 @@ function showDifficultyDetails(mode){
     p.append(tr(option.description));
     details.append(p);
   }
-  const prompt=document.createElement('p');
-  prompt.textContent=tr(mode?'Deseja jogar nesta dificuldade?':'Cada dificuldade tem seu próprio progresso.');
-  details.append(prompt);
+  if(mode){
+    const prompt=document.createElement('p');
+    prompt.textContent=tr('Deseja jogar nesta dificuldade?');
+    details.append(prompt);
+  }
   el('difficulty-remember').hidden=!mode;
   el('difficulty-skip-info').checked=false;
   el('difficulty-skip-label').textContent=tr('Não mostrar novamente');
@@ -4191,7 +4201,7 @@ function showDifficultyDetails(mode){
   el(mode?'difficulty-confirm':'difficulty-back').focus();
 }
 function launchDifficulty(mode){
-  if(!unlocked(trailStop,mode.id))return;
+  if(!unlocked(trailStop))return;
   difficultyDialog.close();
   difficulty=mode.id;
   if(trailStop===0)setTutorialPrompt('offer');
@@ -4366,7 +4376,7 @@ function paintVoyage(c,from,t){
 el('next-level').onclick=()=>{
   const next=currentLevel+1;
   if(next===campaign.length||worldFor(next)!==worldFor(currentLevel))showVoyage(worldFor(currentLevel));
-  else startLevel(next);
+  else{openTrail(next);el('trail-play').click();}
 };
 el('back-levels').onclick=openCrew;
 function leaveLevel(){
