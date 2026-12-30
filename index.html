@@ -365,6 +365,22 @@ html.app-fits-screen #start.center-button{padding-inline:27px}
 .scene[data-mode="3d"] .hotspot.signal[data-on-board="false"]::after{
   position:absolute;bottom:calc(50% + 9px)
 }
+#save-dialog{
+  width:min(410px,calc(100% - 20px));max-height:calc(100% - 14px);overflow:auto;
+  padding:clamp(8px,3dvh,15px);border:1px solid #888d71;border-radius:14px;background:#22372e;color:#fff2ca
+}
+#save-dialog::backdrop{background:#10251cc9}
+#save-dialog h2{margin:0;font-size:clamp(16px,5dvh,23px)}
+#save-dialog button,#back-levels{text-align:center}
+#save-options{display:grid;gap:5px;margin-top:7px}
+.save-option{position:relative;min-height:clamp(38px,17dvh,66px);padding:4px 58px;line-height:1.23}
+.save-option canvas{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:48px;height:auto}
+.save-option small{display:block;margin-top:2px;font-size:clamp(10px,3.3dvh,14px)}
+#save-dialog[data-delete="true"] .save-option,#save-confirm{border-color:#f68780}
+#save-confirm{background:#6c302c}
+.save-actions{display:flex;justify-content:center;gap:8px;margin-top:7px}
+#save-warning{text-align:center;margin:8px 0;font-size:clamp(12px,4dvh,16px)}
+#levels[data-crew-tour="true"] #back-levels{outline:2px solid #ffe18a;outline-offset:2px}
 #difficulty-dialog{
   width:min(460px,calc(100% - 24px));max-height:calc(100% - 18px);overflow:auto;
   padding:clamp(8px,3dvh,16px);border:1px solid #888d71;border-radius:14px;
@@ -471,7 +487,7 @@ html.app-fits-screen #start.center-button{padding-inline:27px}
       <button id="world-1" type="button" aria-label="Mapa 2" data-en-aria-label="Map 2">2</button>
       <button id="world-2" type="button" aria-label="Mapa 3" data-en-aria-label="Map 3">3</button>
     </div>
-    <div class="world-tools"><span id="trail-progress"></span><button type="button" id="trail-sound" class="out-of-game-sound" aria-label="Som ligado" aria-pressed="true">🔊</button></div>
+    <div class="world-tools"><button id="trail-saves" type="button" class="out-of-game-sound">☰</button><span id="trail-progress"></span><button type="button" id="trail-sound" class="out-of-game-sound" aria-label="Som ligado" aria-pressed="true">🔊</button></div>
   </header>
   <div class="world-board" id="world-board">
     <div class="world-map-space">
@@ -561,6 +577,12 @@ html.app-fits-screen #start.center-button{padding-inline:27px}
   <canvas id="voyage-art" width="880" height="300" aria-hidden="true"></canvas>
   <button id="voyage-next" type="button" data-en="Continue">Continuar</button>
 </dialog>
+<dialog id="save-dialog" aria-labelledby="save-title">
+  <header><h2 id="save-title"></h2><button id="save-trash" type="button">🗑</button></header>
+  <div id="save-options"></div>
+  <p id="save-warning" hidden></p>
+  <div class="save-actions"><button id="save-back" type="button"></button><button id="save-confirm" type="button" hidden></button></div>
+</dialog>
 <dialog id="difficulty-dialog" aria-labelledby="difficulty-title">
   <header class="difficulty-heading">
     <h2 id="difficulty-title"></h2>
@@ -581,6 +603,19 @@ html.app-fits-screen #start.center-button{padding-inline:27px}
 const el=id=>document.getElementById(id);
 const ctx=el('yard').getContext('2d');
 const english={
+  "Escolha um save": "Choose a save",
+  "Escolha o save para excluir": "Choose a save to delete",
+  "Excluir save": "Delete save",
+  "Data anterior indisponível": "Previous date unavailable",
+  "Disponível · Começar do zero": "Available · Start fresh",
+  "Você realmente deseja excluir este save?": "Do you really want to delete this save?",
+  "Todo o progresso será apagado.": "All progress will be erased.",
+  "Última fase atingida": "Last level reached",
+  "Cancelar": "Cancel",
+  "Sim, continuar": "Yes, continue",
+  "Excluir definitivamente": "Delete permanently",
+  "Não foi possível excluir este save.": "Could not delete this save.",
+  "Vamos visitar o mapa. Lá, toque em Maquinista para escolher quem conduz os trens antes da fase.": "Let’s visit the map. There, tap Driver to choose who will drive the trains before the level.",
   "Dificuldades": "Difficulties",
   "A partir da fase 2, escolha qualquer dificuldade e repita quando quiser. Fácil tem dicas ilimitadas e todos os marcadores. Normal tem duas dicas e alguns marcadores intermediários. Difícil dispensa dicas e marcadores.": "From Level 2, choose any difficulty and replay whenever you like. Easy has unlimited hints and all markers. Normal has two hints and some intermediate markers. Hard has no hints or markers.",
   "Fácil": "Easy",
@@ -699,7 +734,7 @@ const english={
   "Toque em ⌂ para voltar à câmera principal do 3D.": "Tap ⌂ to reset the 3D camera.",
   "Toque no alto-falante para alternar o som do jogo.": "Tap the speaker to toggle game audio.",
   "Toque novamente no alto-falante para voltar à configuração anterior.": "Tap the speaker again to restore the previous setting.",
-  "O botão ‹ Mapa, no canto superior esquerdo, volta ao mapa ferroviário. Toque em Continuar para começar as manobras.": "The ‹ Map button in the top-left corner returns to the railway map. Tap Continue to start switching tracks.",
+  "Vamos visitar o mapa. Lá, toque em Maquinista para escolher quem conduz os trens antes da fase.": "The ‹ Map button in the top-left corner returns to the railway map. Tap Continue to start switching tracks.",
   "Vamos levar cada trem à plataforma do mesmo número. Toque na alavanca A destacada para desviar o trem 1.": "Let’s send each train to its matching platform. Tap the highlighted switch A lever to route Train 1.",
   "A chave A aponta para a plataforma 1. Toque no semáforo do trem 2 para pôr no verde. O do trem 3 fica vermelho.": "Switch A points to Platform 1. Set Train 2’s signal to green. Leave Train 3’s signal red.",
   "O marcador ▶ com número mostra onde cada trem vai parar no próximo turno. Toque no botão ▶ amarelo para avançar.": "The numbered ▶ marker shows where each train will stop next turn. Tap the yellow ▶ button to advance.",
@@ -720,6 +755,19 @@ const english={
   "Todos os trens chegaram em ": "All trains arrived in "
 };
 const spanish={
+  "Escolha um save": "Elige una partida",
+  "Escolha o save para excluir": "Elige una partida para borrar",
+  "Excluir save": "Borrar partida",
+  "Data anterior indisponível": "Fecha anterior no disponible",
+  "Disponível · Começar do zero": "Disponible · Empezar de cero",
+  "Você realmente deseja excluir este save?": "¿De verdad quieres borrar esta partida?",
+  "Todo o progresso será apagado.": "Se borrará todo el progreso.",
+  "Última fase atingida": "Último nivel alcanzado",
+  "Cancelar": "Cancelar",
+  "Sim, continuar": "Sí, continuar",
+  "Excluir definitivamente": "Borrar definitivamente",
+  "Não foi possível excluir este save.": "No se pudo borrar esta partida.",
+  "Vamos visitar o mapa. Lá, toque em Maquinista para escolher quem conduz os trens antes da fase.": "Visitemos el mapa. Allí, pulsa Maquinista para elegir quién conducirá los trenes antes del nivel.",
   "Dificuldades": "Dificultades",
   "A partir da fase 2, escolha qualquer dificuldade e repita quando quiser. Fácil tem dicas ilimitadas e todos os marcadores. Normal tem duas dicas e alguns marcadores intermediários. Difícil dispensa dicas e marcadores.": "Desde el nivel 2, elige cualquier dificultad y vuelve a jugar cuando quieras. Fácil tiene pistas ilimitadas y todos los marcadores. Normal tiene dos pistas y algunos marcadores intermedios. Difícil no tiene pistas ni marcadores.",
   "Fácil": "Fácil",
@@ -837,7 +885,7 @@ const spanish={
   "Toque em ⌂ para voltar à câmera principal do 3D.": "Pulsa ⌂ para volver a la vista principal en 3D.",
   "Toque no alto-falante para alternar o som do jogo.": "Pulsa el altavoz para activar o desactivar el sonido.",
   "Toque novamente no alto-falante para voltar à configuração anterior.": "Pulsa de nuevo el altavoz para volver al ajuste anterior.",
-  "O botão ‹ Mapa, no canto superior esquerdo, volta ao mapa ferroviário. Toque em Continuar para começar as manobras.": "El botón ‹ Mapa de la esquina superior izquierda te lleva al mapa ferroviario. Pulsa Continuar para empezar las maniobras.",
+  "Vamos visitar o mapa. Lá, toque em Maquinista para escolher quem conduz os trens antes da fase.": "El botón ‹ Mapa de la esquina superior izquierda te lleva al mapa ferroviario. Pulsa Continuar para empezar las maniobras.",
   "Vamos levar cada trem à plataforma do mesmo número. Toque na alavanca A destacada para desviar o trem 1.": "Llevemos cada tren a su andén. Pulsa la palanca A resaltada para encaminar el tren 1.",
   "A chave A aponta para a plataforma 1. Toque no semáforo do trem 2 para pôr no verde. O do trem 3 fica vermelho.": "El desvío A apunta al andén 1. Pon en verde la señal del tren 2. Deja en rojo la señal del tren 3.",
   "O marcador ▶ com número mostra onde cada trem vai parar no próximo turno. Toque no botão ▶ amarelo para avançar.": "El marcador ▶ con un número muestra dónde se detendrá cada tren en el próximo turno. Pulsa el botón amarillo ▶ para avanzar.",
@@ -889,6 +937,7 @@ const spanish={
   "Próxima Fase": "Siguiente nivel"
 };
 const spanishUI={
+  "Return to tutorial": "Volver al tutorial",
   "Turn your phone sideways": "Gira el teléfono en horizontal",
   "The game starts in landscape mode. Turn on auto-rotate if needed.": "El juego se inicia en horizontal. Activa la rotación automática si es necesario.",
   "Language": "Idioma",
@@ -1621,18 +1670,41 @@ function readProgress(){
   }
   return saved;
 }
-let progress=readProgress();
-function persistProgress(){
-  const saved=readProgress();
-  for(const [key,record] of Object.entries(saved)){
-    if(betterRecord(record,progress[key]))progress[key]=record;
-  }
-  const snapshot=JSON.stringify(progress);
-  for(const storageKey of [progressKey,progressBackupKey]){
-    try{localStorage.setItem(storageKey,snapshot);}catch{}
-  }
+let progress={},activeSave=null,saveData=null,tutorialMapVisit=false;
+const saveKey=slot=>'patio-de-manobras.save.v1.'+slot;
+function readStored(key){
+  try{return JSON.parse(localStorage.getItem(key));}catch{return null;}
 }
-if(Object.keys(progress).length)persistProgress();
+function writeStored(key,value){
+  try{localStorage.setItem(key,JSON.stringify(value));return true;}catch{return false;}
+}
+function loadSave(slot){return readStored(saveKey(slot));}
+function updateSave(){
+  if(!saveData)return;
+  saveData.progress=progress;
+  saveData.updatedAt=Date.now();
+  writeStored(saveKey(activeSave),saveData);
+}
+function persistProgress(){
+  if(saveData)saveData.reached=Math.max(saveData.reached??0,currentLevel);
+  updateSave();
+}
+function migrateSave(){
+  const marker='patio-de-manobras.saves-migrated.v1';
+  if(readStored(marker)||loadSave(1))return;
+  const records=readProgress();
+  const currentSnapshot=readStored('patio-de-manobras.recovery.v4');
+  const snapshot=currentSnapshot||readStored('patio-de-manobras.recovery.v3');
+  if(Object.keys(records).length||snapshot?.screen==='levels'||snapshot?.screen==='game'){
+    let reached=Number.isInteger(snapshot?.stop)?snapshot.stop:0;
+    for(let i=0;i<campaign.length;i++){
+      if(difficulties.some(({id})=>records[difficultyKey(i,id)]))reached=Math.max(reached,i);
+    }
+    if(!writeStored(saveKey(1),{progress:records,updatedAt:null,reached,
+      crew:snapshot?.crew,tone:snapshot?.tone,snapshot:currentSnapshot}))return;
+  }
+  writeStored(marker,true);
+}
 function starTargets(spec){return [spec.best,spec.medium??spec.best+2];}
 function starCount(turns){
   const [gold,silver]=starTargets(campaign[currentLevel]);
@@ -1643,8 +1715,7 @@ function saveVictory(){
   if(state.result!=='win')return;
   const key=difficultyKey(currentLevel,difficulty),best=progress[key];
   const stars=starCount(state.turn);
-  if(best&&(best.stars>stars||(!best.skipped&&best.stars===stars&&best.turns<=state.turn)))return;
-  progress[key]={turns:state.turn,stars};
+  if(betterRecord({turns:state.turn,stars},best))progress[key]={turns:state.turn,stars};
   persistProgress();
 }
 let activeWorld=0,routeStops=[],routeSamples=[],stopDistances=[];
@@ -1938,17 +2009,23 @@ function furthestStop(){
   return last;
 }
 function refreshTrail(){
+  el('trail-saves').title=tr('Escolha um save');
+  el('trail-saves').setAttribute('aria-label',tr('Escolha um save'));
+  el('trail-saves').disabled=tutorialMapVisit;
   const spec=campaign[trailStop], best=phaseRecord(trailStop);
   el('trail-name').textContent=(trailStop+1)+' · '+phaseTitle(spec);
   el('trail-detail').textContent=(language==='en'&&districtEnglish[spec.area]||tr(spec.area))+(best?' · '+starsLabel(best.stars)+(best.skipped?' · '+tr('Tutorial pulado'):tr(' em ')+best.turns+tr(' turnos')):tr(' · Ainda não concluída'));
   const [gold,silver]=starTargets(spec);
   el('trail-targets').textContent='★★★'+tr(' até ')+gold+' · ★★ '+(gold+1)+'–'+silver+' · ★ '+(silver+1)+'+'+tr(' turnos');
+  el('levels').dataset.crewTour=String(tutorialMapVisit);
+  el('trail-play').querySelector('span').textContent=uiText(tutorialMapVisit?'Voltar ao tutorial':'Jogar fase',tutorialMapVisit?'Return to tutorial':'Play level');
   el('trail-play').disabled=trailMoving;
   el('trail-prev').disabled=trailStop===0;
   el('trail-next').disabled=!unlocked(trailStop+1)||trailStop>=campaign.length-1;
   const world=worlds[activeWorld];
-  el('world-title').textContent=(language==='en'?world.en:tr(world.title))+' · '+(activeWorld+1)+'/5';
-  el('world-title').title=(language==='en'?'Difficulty ':tr('Dificuldade '))+(activeWorld+1)+'/5';
+  const mapNumber=(activeWorld+1)+'/'+worlds.length;
+  el('world-title').textContent=(language==='en'?world.en:tr(world.title))+' · '+mapNumber;
+  el('world-title').title=tr('Mapa')+' '+mapNumber;
   el('trail-progress').textContent=campaign.slice(world.start,world.start+world.count).filter((_,i)=>phaseRecord(world.start+i)).length+'/'+world.count+tr(' concluídas');
   worlds.forEach(({start},i)=>{
     el('world-'+i).disabled=!unlocked(start);
@@ -1993,7 +2070,7 @@ function renderTrail(){
   drawTrail();
 }
 function travelTo(index){
-  if(!el('tutorial-prompt').hidden||!unlocked(index)||index===trailStop||worldFor(index)!==activeWorld)return;
+  if(tutorialMapVisit||!el('tutorial-prompt').hidden||!unlocked(index)||index===trailStop||worldFor(index)!==activeWorld)return;
   if(trailFrame)cancelAnimationFrame(trailFrame);
   trailFrame=0;
   trailStop=index;
@@ -3726,7 +3803,7 @@ const cameraLessons=[
   {targets:['sound'],text:'Toque novamente no alto-falante para voltar à configuração anterior.'},
   {targets:['hint'],heading:'Dicas',text:'Toque em Dica se ficar em dúvida. Ela destaca um único próximo comando. Experimente o botão agora.'},
   {targets:['guide-continue'],hint:'restart-level',heading:'Reiniciar fase',text:'O botão ↻ Reiniciar volta ao turno zero. Ele fica disponível após o tutorial. Toque em Continuar.'},
-  {targets:['guide-continue'],hint:'back-game',text:'O botão ‹ Mapa, no canto superior esquerdo, volta ao mapa ferroviário. Toque em Continuar para começar as manobras.'}
+  {targets:['guide-continue'],hint:'back-game',text:'Vamos visitar o mapa. Lá, toque em Maquinista para escolher quem conduz os trens antes da fase.'}
 ];
 const switchTo2DLesson=cameraLessons.findIndex(lesson=>lesson.targets.includes('view-2d'));
 const returnTo3DLesson=switchTo2DLesson+1;
@@ -3755,6 +3832,13 @@ function completeCameraLesson(id){
   if(currentLevel!==0||approach||state.result||el('game').hidden)return;
   if(!activeCameraLesson()?.targets.includes(id))return;
   clearHint();
+  if(activeCameraLesson()?.hint==='back-game'&&activeSave){
+    rememberSession('game');
+    tutorialMapVisit=true;
+    openTrail(0);
+    el('back-levels').focus();
+    return;
+  }
   guideBasics++;
   updateGuide();
   rememberSession('game');
@@ -4014,35 +4098,25 @@ for(const media of [compactGame,portraitGame]){
 window.addEventListener('resize',updateGameLayout);
 window.visualViewport?.addEventListener('resize',updateGameLayout);
 if(typeof screen!=='undefined')screen.orientation?.addEventListener?.('change',updateGameLayout);
-const sessionKey='patio-de-manobras.session.v4';
-const recoveryKey='patio-de-manobras.recovery.v4';
 function rememberSession(screen){
-  const saved={screen,crew:selectedCrew,tone:selectedTone,stop:trailStop,difficulty,hintsUsed};
-  if(screen==='game' && state){
+  if(!saveData||tutorialMapVisit||screen==='menu'||screen==='crew')return;
+  const saved={screen,stop:trailStop,difficulty,hintsUsed};
+  if(screen==='game'&&state){
+    saveData.reached=Math.max(saveData.reached??0,currentLevel);
     saved.game={
       network:{...network,preset:network.preset?{...network.preset,switches:[...network.preset.switches]}:null},
       state,histories,viewMode,camera:approach?{...initialCamera,x:mapHomeX()}:{...mapCamera},guideBasics,guideIndex
     };
   }
-  const snapshot=JSON.stringify(saved);
-  try{sessionStorage.setItem(sessionKey,snapshot);}catch{}
-  try{localStorage.setItem(recoveryKey,snapshot);}catch{}
+  saveData.snapshot=JSON.parse(JSON.stringify(saved));
+  updateSave();
 }
 window.addEventListener('pagehide',()=>{
-  if(!el('game').hidden && !animation && !switchMotion)rememberSession('game');
+  if(!el('game').hidden&&!animation&&!switchMotion)rememberSession('game');
 });
-function restoreMenu(){
-  let saved;
-  try{saved=JSON.parse(sessionStorage.getItem(sessionKey));}catch{}
-  if(!saved)try{saved=JSON.parse(localStorage.getItem(recoveryKey));}catch{}
-  if(!saved)try{
-    saved=JSON.parse(localStorage.getItem('patio-de-manobras.recovery.v3'));
-    if(saved?.screen==='game')saved={...saved,screen:'levels',game:null};
-  }catch{}
+function restoreMenu(saved,resumingTour=false){
   if(difficulties.some(item=>item.id===saved?.difficulty))difficulty=saved.difficulty;
   hintsUsed=Math.min(2,Math.max(0,Number(saved?.hintsUsed)||0));
-  if(saved?.crew==='man'||saved?.crew==='woman')selectedCrew=saved.crew;
-  if(Object.prototype.hasOwnProperty.call(skinTones,saved?.tone))selectedTone=saved.tone;
   if(Number.isInteger(saved?.stop)&&campaign[saved.stop]&&unlocked(saved.stop))trailStop=saved.stop;
   const game=saved?.game;
   if(saved?.screen==='game' && trailStop!==null && unlocked(trailStop) && game?.network?.nodes && game.state?.positions && game.histories){
@@ -4057,18 +4131,17 @@ function restoreMenu(){
     histories=game.histories;
     viewMode=game.viewMode==='2d'?'2d':'3d';
     Object.assign(mapCamera,game.camera);
-    guideBasics=game.guideBasics;
+    guideBasics=game.guideBasics+(resumingTour?1:0);
     guideIndex=game.guideIndex;
     guideView='';
     arrivalShown=true;
     syncCameraControls();
-    const focusId=activeCameraLesson()?.targets[0]||guideSteps[guideIndex]?.[0]||'step';
+    const focusId=tutorialWrapUp()?'guide-continue':activeCameraLesson()?.targets[0]||guideSteps[guideIndex]?.[0]||'step';
     showScreen('game',currentLevel===0?focusId:'step');
     render();
     return;
   }
-  if(saved?.screen==='levels')openTrail();
-  if(saved?.screen==='crew')openCrew();
+  openTrail();
 }
 function showScreen(screen,focusId){
   if(crewFrame){cancelAnimationFrame(crewFrame);crewFrame=0;}
@@ -4111,7 +4184,7 @@ function openTrail(from=null,to=null){
 }
 for(const [i,world] of worlds.entries()){
   el('world-'+i).onclick=()=>{
-    if(activeWorld===i||!unlocked(world.start))return;
+    if(tutorialMapVisit||activeWorld===i||!unlocked(world.start))return;
     openTrail(Math.min(furthestStop(),world.start+world.count-1));
   };
 }
@@ -4225,6 +4298,7 @@ el('difficulty-confirm').onclick=()=>{
   launchDifficulty(chosenDifficulty);
 };
 el('trail-play').onclick=()=>{
+  if(tutorialMapVisit){resumeTutorial();return;}
   if(trailMoving||!el('tutorial-prompt').hidden)return;
   if(trailStop===0){
     difficulty='normal';
@@ -4256,6 +4330,7 @@ el('levels').addEventListener('keydown',event=>{
   stepTrail(event.key==='ArrowLeft'?-1:1);
 });
 function openCrew(){
+  el('back-crew').textContent=crewFromMap?tr('Voltar ao mapa'):uiText('Voltar ao menu','Back to menu');
   showScreen('crew','crew');
   const start=performance.now();
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -4269,16 +4344,117 @@ function openCrew(){
   }
   crewFrame=requestAnimationFrame(preview);
 }
-el('start').onclick=()=>{
-  trailStop=null;
-  openCrew();
+const saveDialog=el('save-dialog');
+let deletingSave=false,deleteSlot=null,deleteStep=0,crewFromMap=false;
+function showSaveOptions(){
+  const heading=deletingSave?'Escolha o save para excluir':'Escolha um save';
+  el('save-title').textContent=tr(heading);
+  saveDialog.dataset.delete=String(deletingSave);
+  el('save-trash').hidden=false;
+  el('save-trash').setAttribute('aria-label',tr('Excluir save'));
+  el('save-trash').setAttribute('aria-pressed',String(deletingSave));
+  el('save-warning').hidden=true;
+  el('save-confirm').hidden=true;
+  el('save-back').textContent=tr('Voltar');
+  el('save-options').hidden=false;
+  el('save-options').replaceChildren();
+  for(const slot of [1,2,3]){
+    const data=loadSave(slot);
+    const button=document.createElement('button');
+    button.type='button';button.className='save-option';
+    button.disabled=deletingSave&&!data;
+    const title=document.createElement('strong');
+    title.textContent='Save '+slot;
+    const info=document.createElement('small');
+    info.textContent=data?(data.updatedAt?new Intl.DateTimeFormat(
+      document.documentElement.lang,{dateStyle:'short',timeStyle:'short'}
+    ).format(new Date(data.updatedAt)):tr('Data anterior indisponível')):tr('Disponível · Começar do zero');
+    button.append(title,info);
+    if(data?.crew&&skinTones[data.tone]){
+      const portrait=document.createElement('canvas');
+      portrait.width=260;portrait.height=172;portrait.setAttribute('aria-hidden','true');
+      drawConductor(portrait.getContext('2d'),3,0,data.crew,false,data.tone);
+      button.append(portrait);
+    }
+    button.onclick=()=>deletingSave?showDeleteSave(slot,1):chooseSave(slot);
+    el('save-options').append(button);
+  }
+}
+function openSaves(){
+  rememberSession(el('levels').hidden?'menu':'levels');
+  deletingSave=false;deleteStep=0;deleteSlot=null;
+  showSaveOptions();
+  saveDialog.showModal();
+}
+function chooseSave(slot){
+  activeSave=slot;
+  saveData=loadSave(slot)||{progress:{},reached:0};
+  progress=saveData.progress||{};
+  trailStop=null;state=null;continuousRun=false;tutorialMapVisit=false;
+  difficulty='normal';hintsUsed=0;viewMode='3d';guideView='';
+  selectedCrew=saveData.crew==='woman'?'woman':'man';
+  selectedTone=Object.prototype.hasOwnProperty.call(skinTones,saveData.tone)?saveData.tone:'light';
+  crewFromMap=false;
+  saveDialog.close();
+  if(saveData.crew)restoreMenu(saveData.snapshot);
+  else openCrew();
+}
+function showDeleteSave(slot,step){
+  deleteSlot=slot;deleteStep=step;
+  const phase=Math.min(campaign.length-1,Math.max(0,loadSave(slot)?.reached??0));
+  const world=worlds[worldFor(phase)];
+  el('save-title').textContent=tr('Excluir save')+' '+slot;
+  el('save-trash').hidden=true;
+  el('save-options').hidden=true;
+  el('save-warning').hidden=false;
+  el('save-warning').textContent=step===1?tr('Você realmente deseja excluir este save?'):
+    tr('Todo o progresso será apagado.')+' '+tr('Última fase atingida')+' · '+(phase+1)+' · '+phaseTitle(campaign[phase])+' · '+tr(world.title);
+  el('save-back').textContent=tr('Cancelar');
+  el('save-confirm').hidden=false;
+  el('save-confirm').textContent=tr(step===1?'Sim, continuar':'Excluir definitivamente');
+  el('save-back').focus();
+}
+el('save-trash').onclick=()=>{deletingSave=!deletingSave;showSaveOptions();};
+el('save-back').onclick=()=>{
+  if(deleteStep){deleteStep=0;showSaveOptions();}
+  else saveDialog.close();
 };
+el('save-confirm').onclick=()=>{
+  if(deleteStep===1){showDeleteSave(deleteSlot,2);return;}
+  if(deleteStep!==2||!deleteSlot)return;
+  try{
+    localStorage.removeItem(saveKey(deleteSlot));
+  }catch{
+    el('save-warning').textContent=tr('Não foi possível excluir este save.');
+    return;
+  }
+  if(deleteSlot===activeSave){
+    activeSave=null;saveData=null;progress={};
+    showScreen('menu','menu');
+  }
+  deletingSave=false;deleteStep=0;deleteSlot=null;
+  showSaveOptions();
+};
+function resumeTutorial(){
+  const snapshot=saveData?.snapshot;
+  tutorialMapVisit=false;
+  if(snapshot?.game)restoreMenu(snapshot,true);
+}
+el('start').onclick=openSaves;
+el('trail-saves').onclick=()=>{if(!tutorialMapVisit)openSaves();};
 el('back-crew').onclick=()=>{
+  if(tutorialMapVisit){resumeTutorial();return;}
+  if(crewFromMap){openTrail();return;}
   trailStop=null;
   showScreen('menu','menu');
 };
 for(const {person,tone,id} of portraits){
-  el('crew-'+id).onclick=()=>{selectedCrew=person;selectedTone=tone;openTrail();};
+  el('crew-'+id).onclick=()=>{
+    selectedCrew=person;selectedTone=tone;
+    if(saveData){saveData.crew=person;saveData.tone=tone;updateSave();}
+    if(tutorialMapVisit)resumeTutorial();
+    else openTrail();
+  };
 }
 el('try-again').onclick=()=>startLevel(currentLevel,difficulty,true);
 function showVoyage(from){
@@ -4387,7 +4563,7 @@ el('next-level').onclick=()=>{
   if(next===campaign.length||worldFor(next)!==worldFor(currentLevel))showVoyage(worldFor(currentLevel));
   else{openTrail(next);el('trail-play').click();}
 };
-el('back-levels').onclick=openCrew;
+el('back-levels').onclick=()=>{crewFromMap=true;openCrew();};
 function leaveLevel(){
   reset();
   openTrail(currentLevel);
@@ -4564,6 +4740,6 @@ selectNetwork(0);
 updateSoundButtons();
 updateGameLayout();
 reset();
-restoreMenu();
+migrateSave();
 </script>
 </html>
