@@ -1251,7 +1251,7 @@ let currentLevel=0;
 
 function tutorialNetwork(){
   return {
-    nodes:tutorialNodes,tracks:tutorialTracks,goals:tutorialGoals,approaches:tutorialApproaches,wagons:2,tutorial:true,puzzleVersion:5,
+    nodes:tutorialNodes,tracks:tutorialTracks,goals:tutorialGoals,approaches:tutorialApproaches,wagons:4,tutorial:true,puzzleVersion:6,
     positions:['a','in2','in3'],
     fixed:{j:'a',u:'p1',m:'p2',d:'p3'},
     levers:[
@@ -1397,7 +1397,7 @@ function buildNetwork(spec,index){
   const growth=spec.growth||1,extension=(eastEdge-westEdge)*(growth-1)/2;
   const bounds={left:westEdge-extension,right:eastEdge+extension};
   const dispatch=spec.dispatch&&!extraHoldingPhase?departureGroups(spec.order,spec.dispatch):null;
-  const net={nodes,tracks,goals,fixed,levers,signals,positions,approaches,dispatch,railLayoutVersion:1,puzzleVersion:5,wagons:2,bounds};
+  const net={nodes,tracks,goals,fixed,levers,signals,positions,approaches,dispatch,railLayoutVersion:1,puzzleVersion:6,wagons:4,bounds};
   widenConsistLayout(net);
   return net;
 }
@@ -1473,8 +1473,8 @@ function terminalPaths(net){
   for(const id of Object.keys(net.nodes))find(id,new Set());
   return paths;
 }
-const firstWagonOffset=24,wagonPitch=22;
-function wagonOffsets(count=2){
+const firstWagonOffset=28,wagonPitch=22;
+function wagonOffsets(count=4){
   return [...Array.from({length:count},(_,i)=>firstWagonOffset+(count-i-1)*wagonPitch),0];
 }
 function trainBoxes(path,scale,offsets){
@@ -1578,7 +1578,7 @@ function compileDispatch(net){
     }
     return ids.map(id=>route(id));
   });
-  const offsets=wagonOffsets(2);
+  const offsets=wagonOffsets(4);
   const count=net.goals.length;
   const scale=count>=5?.55:count>=4?.60:.66;
   return {ids,index,paths,arrivals,base:ids.length,dispatch:net.dispatch,initial:net.positions.map(id=>index.get(id)),
@@ -4410,7 +4410,7 @@ function restoreMenu(saved){
   if(Number.isInteger(saved?.stop)&&campaign[saved.stop]&&unlocked(saved.stop))trailStop=saved.stop;
   const game=saved?.game;
   const layoutVersion=game?.network?.puzzleVersion??0;
-  const layoutChanged=layoutVersion<5;
+  const layoutChanged=layoutVersion<6;
   if(saved?.screen==='game'&&trailStop!==null&&layoutChanged&&!game?.state?.result){
     startLevel(trailStop,difficulty);
     return;
