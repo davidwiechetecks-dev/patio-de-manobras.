@@ -380,7 +380,6 @@ html.app-fits-screen #start.center-button{padding-inline:27px}
 #save-confirm{background:#6c302c}
 .save-actions{display:flex;justify-content:center;gap:8px;margin-top:7px}
 #save-warning{text-align:center;margin:8px 0;font-size:clamp(12px,4dvh,16px)}
-#levels[data-crew-tour="true"] #back-levels{outline:2px solid #ffe18a;outline-offset:2px}
 #difficulty-dialog{
   width:min(460px,calc(100% - 24px));max-height:calc(100% - 18px);overflow:auto;
   padding:clamp(8px,3dvh,16px);border:1px solid #888d71;border-radius:14px;
@@ -595,6 +594,7 @@ html.app-fits-screen #start.center-button{padding-inline:27px}
   </div>
   <div class="difficulty-actions">
     <button id="difficulty-back" type="button"></button>
+    <button id="difficulty-change" type="button" hidden></button>
     <button id="difficulty-confirm" type="button" hidden></button>
   </div>
 </dialog>
@@ -603,6 +603,12 @@ html.app-fits-screen #start.center-button{padding-inline:27px}
 const el=id=>document.getElementById(id);
 const ctx=el('yard').getContext('2d');
 const english={
+  "A partir daqui, você pode escolher a dificuldade de cada fase.": "From here on, you can choose the difficulty of each level.",
+  "Escolher dificuldade": "Choose difficulty",
+  "Próxima fase": "Next level",
+  "Quer jogar a próxima fase na mesma dificuldade?": "Play the next level on the same difficulty?",
+  "Continuar em": "Continue on",
+  "Mudar dificuldade": "Change difficulty",
   "Contador de turnos": "Turn counter",
   "O contador Turno mostra quantos turnos você já usou. Ele aumenta quando pelo menos um trem avança. No avanço contínuo, ele conta cada turno executado.": "The Turn counter shows how many turns you have used. It increases when at least one train moves. In continuous dispatch, it counts each turn played.",
   "Escolha um save": "Choose a save",
@@ -617,9 +623,8 @@ const english={
   "Sim, continuar": "Yes, continue",
   "Excluir definitivamente": "Delete permanently",
   "Não foi possível excluir este save.": "Could not delete this save.",
-  "Vamos visitar o mapa. Lá, toque em Maquinista para escolher quem conduz os trens antes da fase.": "Let’s visit the map. There, tap Driver to choose who will drive the trains before the level.",
   "Dificuldades": "Difficulties",
-  "A partir da fase 2, escolha qualquer dificuldade e repita quando quiser. Na dificuldade Fácil, as dicas são ilimitadas e todos os marcadores. Na dificuldade Normal, você tem uma dica e alguns marcadores intermediários. Na dificuldade Difícil, você joga sem dicas nem marcadores.": "From Level 2, choose any difficulty and replay whenever you like. On Easy difficulty, you get unlimited hints and all markers. On Normal difficulty, you get one hint and some intermediate markers. On Hard difficulty, you play without hints or markers.",
+  "A partir da fase 2, escolha qualquer dificuldade e repita quando quiser. Na dificuldade Fácil, as dicas são ilimitadas e todos os movimentos têm marcadores. Na dificuldade Normal, você tem uma dica e alguns marcadores intermediários. Na dificuldade Difícil, você joga sem dicas nem marcadores. Para trocar de maquinista, use o botão no canto superior esquerdo do mapa.": "From Level 2, choose any difficulty and replay whenever you like. On Easy difficulty, you get unlimited hints and all markers. On Normal difficulty, you get one hint and some intermediate markers. On Hard difficulty, you play without hints or markers. To change drivers, use the button in the upper-left corner of the map.",
   "Fácil": "Easy",
   "Normal": "Normal",
   "Difícil": "Hard",
@@ -636,7 +641,7 @@ const english={
   "O modo Difícil não tem dicas. Volte ao mapa e selecione Fácil ou Normal para jogar com ajuda.": "Hard mode has no hints. Return to the map and select Easy or Normal to play with hints.",
   "Você já usou a única dica. Toque em Continuar.": "You’ve used your one hint. Tap Continue.",
   "Na dificuldade Difícil, as dicas ficam indisponíveis. Toque em Continuar.": "Hints are unavailable on Hard difficulty. Tap Continue.",
-  "Na dificuldade Normal, o marcador ▶ mostra algumas paradas intermediárias. Veja o exemplo circulado no trilho. Toque no botão ▶ amarelo para avançar.": "On Normal difficulty, the ▶ marker shows some intermediate stops. Look for the circled example on the track. Tap the yellow ▶ to advance.",
+  "Na dificuldade Normal, o marcador ▶ mostra algumas paradas intermediárias. Veja o exemplo circulado. No Fácil, ele aparece em todo movimento. No Difícil, nunca aparece. Toque no botão ▶ amarelo para avançar.": "On Normal difficulty, the ▶ marker shows some intermediate stops. Look for the circled example. In Easy, markers show every move. In Hard, they never appear. Tap the yellow ▶ to advance.",
   "Na dificuldade Difícil, observe os trilhos para prever o próximo movimento. Toque no botão ▶ amarelo para avançar.": "On Hard difficulty, follow the tracks to predict the next move. Tap the yellow ▶ to advance.",
   "Partida coordenada": "Coordinated departure",
   "Ordem de partida": "Departure order",
@@ -736,7 +741,6 @@ const english={
   "Toque em ⌂ para voltar à câmera principal do 3D.": "Tap ⌂ to reset the 3D camera.",
   "Toque no alto-falante para alternar o som do jogo.": "Tap the speaker to toggle game audio.",
   "Toque novamente no alto-falante para voltar à configuração anterior.": "Tap the speaker again to restore the previous setting.",
-  "Vamos visitar o mapa. Lá, toque em Maquinista para escolher quem conduz os trens antes da fase.": "The ‹ Map button in the top-left corner returns to the railway map. Tap Continue to start switching tracks.",
   "Vamos levar cada trem à plataforma do mesmo número. Toque na alavanca A destacada para desviar o trem 1.": "Let’s send each train to its matching platform. Tap the highlighted switch A lever to route Train 1.",
   "A chave A aponta para a plataforma 1. Toque no semáforo do trem 2 para pôr no verde. O do trem 3 fica vermelho.": "Switch A points to Platform 1. Set Train 2’s signal to green. Leave Train 3’s signal red.",
   "O marcador ▶ com número mostra onde cada trem vai parar no próximo turno. Toque no botão ▶ amarelo para avançar.": "The numbered ▶ marker shows where each train will stop next turn. Tap the yellow ▶ button to advance.",
@@ -757,6 +761,12 @@ const english={
   "Todos os trens chegaram em ": "All trains arrived in "
 };
 const spanish={
+  "A partir daqui, você pode escolher a dificuldade de cada fase.": "A partir de aquí, puedes elegir la dificultad de cada nivel.",
+  "Escolher dificuldade": "Elegir dificultad",
+  "Próxima fase": "Siguiente nivel",
+  "Quer jogar a próxima fase na mesma dificuldade?": "¿Quieres jugar el siguiente nivel con la misma dificultad?",
+  "Continuar em": "Continuar en",
+  "Mudar dificuldade": "Cambiar dificultad",
   "Contador de turnos": "Contador de turnos",
   "O contador Turno mostra quantos turnos você já usou. Ele aumenta quando pelo menos um trem avança. No avanço contínuo, ele conta cada turno executado.": "El contador de turnos muestra cuántos turnos has usado. Aumenta cuando avanza al menos un tren. En el avance continuo, cuenta cada turno ejecutado.",
   "Escolha um save": "Elige una partida",
@@ -771,9 +781,8 @@ const spanish={
   "Sim, continuar": "Sí, continuar",
   "Excluir definitivamente": "Borrar definitivamente",
   "Não foi possível excluir este save.": "No se pudo borrar esta partida.",
-  "Vamos visitar o mapa. Lá, toque em Maquinista para escolher quem conduz os trens antes da fase.": "Visitemos el mapa. Allí, pulsa Maquinista para elegir quién conducirá los trenes antes del nivel.",
   "Dificuldades": "Dificultades",
-  "A partir da fase 2, escolha qualquer dificuldade e repita quando quiser. Na dificuldade Fácil, as dicas são ilimitadas e todos os marcadores. Na dificuldade Normal, você tem uma dica e alguns marcadores intermediários. Na dificuldade Difícil, você joga sem dicas nem marcadores.": "Desde el nivel 2, elige cualquier dificultad y vuelve a jugar cuando quieras. En dificultad Fácil, tienes pistas ilimitadas y todos los marcadores. En dificultad Normal, tienes una pista y algunos marcadores intermedios. En dificultad Difícil, juegas sin pistas ni marcadores.",
+  "A partir da fase 2, escolha qualquer dificuldade e repita quando quiser. Na dificuldade Fácil, as dicas são ilimitadas e todos os movimentos têm marcadores. Na dificuldade Normal, você tem uma dica e alguns marcadores intermediários. Na dificuldade Difícil, você joga sem dicas nem marcadores. Para trocar de maquinista, use o botão no canto superior esquerdo do mapa.": "Desde el nivel 2, elige cualquier dificultad y vuelve a jugar cuando quieras. En dificultad Fácil, tienes pistas ilimitadas y todos los marcadores. En dificultad Normal, tienes una pista y algunos marcadores intermedios. En dificultad Difícil, juegas sin pistas ni marcadores. Para cambiar de maquinista, usa el botón de la esquina superior izquierda del mapa.",
   "Fácil": "Fácil",
   "Normal": "Normal",
   "Difícil": "Difícil",
@@ -790,7 +799,7 @@ const spanish={
   "O modo Difícil não tem dicas. Volte ao mapa e selecione Fácil ou Normal para jogar com ajuda.": "El modo Difícil no tiene pistas. Vuelve al mapa y selecciona Fácil o Normal para jugar con ayuda.",
   "Você já usou a única dica. Toque em Continuar.": "Ya usaste tu única pista. Pulsa Continuar.",
   "Na dificuldade Difícil, as dicas ficam indisponíveis. Toque em Continuar.": "Las pistas no están disponibles en dificultad Difícil. Pulsa Continuar.",
-  "Na dificuldade Normal, o marcador ▶ mostra algumas paradas intermediárias. Veja o exemplo circulado no trilho. Toque no botão ▶ amarelo para avançar.": "En dificultad Normal, el marcador ▶ muestra algunas paradas intermedias. Mira el ejemplo rodeado en la vía. Pulsa el botón amarillo ▶ para avanzar.",
+  "Na dificuldade Normal, o marcador ▶ mostra algumas paradas intermediárias. Veja o exemplo circulado. No Fácil, ele aparece em todo movimento. No Difícil, nunca aparece. Toque no botão ▶ amarelo para avançar.": "En dificultad Normal, el marcador ▶ muestra algunas paradas intermedias. Mira el ejemplo rodeado. En Fácil, hay marcadores para cada movimiento. En Difícil, nunca aparecen. Pulsa el botón amarillo ▶ para avanzar.",
   "Na dificuldade Difícil, observe os trilhos para prever o próximo movimento. Toque no botão ▶ amarelo para avançar.": "En dificultad Difícil, observa las vías para prever el próximo movimiento. Pulsa el botón amarillo ▶ para avanzar.",
   "Partida coordenada": "Salida coordinada",
   "Ordem de partida": "Orden de salida",
@@ -889,7 +898,6 @@ const spanish={
   "Toque em ⌂ para voltar à câmera principal do 3D.": "Pulsa ⌂ para volver a la vista principal en 3D.",
   "Toque no alto-falante para alternar o som do jogo.": "Pulsa el altavoz para activar o desactivar el sonido.",
   "Toque novamente no alto-falante para voltar à configuração anterior.": "Pulsa de nuevo el altavoz para volver al ajuste anterior.",
-  "Vamos visitar o mapa. Lá, toque em Maquinista para escolher quem conduz os trens antes da fase.": "El botón ‹ Mapa de la esquina superior izquierda te lleva al mapa ferroviario. Pulsa Continuar para empezar las maniobras.",
   "Vamos levar cada trem à plataforma do mesmo número. Toque na alavanca A destacada para desviar o trem 1.": "Llevemos cada tren a su andén. Pulsa la palanca A resaltada para encaminar el tren 1.",
   "A chave A aponta para a plataforma 1. Toque no semáforo do trem 2 para pôr no verde. O do trem 3 fica vermelho.": "El desvío A apunta al andén 1. Pon en verde la señal del tren 2. Deja en rojo la señal del tren 3.",
   "O marcador ▶ com número mostra onde cada trem vai parar no próximo turno. Toque no botão ▶ amarelo para avançar.": "El marcador ▶ con un número muestra dónde se detendrá cada tren en el próximo turno. Pulsa el botón amarillo ▶ para avanzar.",
@@ -941,7 +949,6 @@ const spanish={
   "Próxima Fase": "Siguiente nivel"
 };
 const spanishUI={
-  "Return to tutorial": "Volver al tutorial",
   "Turn your phone sideways": "Gira el teléfono en horizontal",
   "The game starts in landscape mode. Turn on auto-rotate if needed.": "El juego se inicia en horizontal. Activa la rotación automática si es necesario.",
   "Language": "Idioma",
@@ -1674,7 +1681,7 @@ function readProgress(){
   }
   return saved;
 }
-let progress={},activeSave=null,saveData=null,tutorialMapVisit=false;
+let progress={},activeSave=null,saveData=null;
 const saveKey=slot=>'patio-de-manobras.save.v1.'+slot;
 function readStored(key){
   try{return JSON.parse(localStorage.getItem(key));}catch{return null;}
@@ -2015,14 +2022,12 @@ function furthestStop(){
 function refreshTrail(){
   el('trail-saves').title=tr('Escolha um save');
   el('trail-saves').setAttribute('aria-label',tr('Escolha um save'));
-  el('trail-saves').disabled=tutorialMapVisit;
   const spec=campaign[trailStop], best=phaseRecord(trailStop);
   el('trail-name').textContent=(trailStop+1)+' · '+phaseTitle(spec);
   el('trail-detail').textContent=(language==='en'&&districtEnglish[spec.area]||tr(spec.area))+(best?' · '+starsLabel(best.stars)+(best.skipped?' · '+tr('Tutorial pulado'):tr(' em ')+best.turns+tr(' turnos')):tr(' · Ainda não concluída'));
   const [gold,silver]=starTargets(spec);
   el('trail-targets').textContent='★★★'+tr(' até ')+gold+' · ★★ '+(gold+1)+'–'+silver+' · ★ '+(silver+1)+'+'+tr(' turnos');
-  el('levels').dataset.crewTour=String(tutorialMapVisit);
-  el('trail-play').querySelector('span').textContent=uiText(tutorialMapVisit?'Voltar ao tutorial':'Jogar fase',tutorialMapVisit?'Return to tutorial':'Play level');
+  el('trail-play').querySelector('span').textContent=uiText('Jogar fase','Play level');
   el('trail-play').disabled=trailMoving;
   el('trail-prev').disabled=trailStop===0;
   el('trail-next').disabled=!unlocked(trailStop+1)||trailStop>=campaign.length-1;
@@ -2074,7 +2079,7 @@ function renderTrail(){
   drawTrail();
 }
 function travelTo(index){
-  if(tutorialMapVisit||!el('tutorial-prompt').hidden||!unlocked(index)||index===trailStop||worldFor(index)!==activeWorld)return;
+  if(!el('tutorial-prompt').hidden||!unlocked(index)||index===trailStop||worldFor(index)!==activeWorld)return;
   if(trailFrame)cancelAnimationFrame(trailFrame);
   trailFrame=0;
   trailStop=index;
@@ -3815,7 +3820,6 @@ const cameraLessons=[
   {targets:['sound'],text:'Toque novamente no alto-falante para voltar à configuração anterior.'},
   {targets:['hint'],heading:'Dicas',text:'Toque em Dica se ficar em dúvida. Ela destaca um único próximo comando. Experimente o botão agora.'},
   {targets:['guide-continue'],hint:'restart-level',heading:'Reiniciar fase',text:'O botão ↻ Reiniciar volta ao turno zero. Ele fica disponível após o tutorial. Toque em Continuar.'},
-  {targets:['guide-continue'],hint:'back-game',text:'Vamos visitar o mapa. Lá, toque em Maquinista para escolher quem conduz os trens antes da fase.'}
 ];
 const switchTo2DLesson=cameraLessons.findIndex(lesson=>lesson.targets.includes('view-2d'));
 const returnTo3DLesson=switchTo2DLesson+1;
@@ -3844,13 +3848,6 @@ function completeCameraLesson(id){
   if(currentLevel!==0||approach||state.result||el('game').hidden)return;
   if(!activeCameraLesson()?.targets.includes(id))return;
   clearHint();
-  if(activeCameraLesson()?.hint==='back-game'&&activeSave){
-    rememberSession('game');
-    tutorialMapVisit=true;
-    openTrail(0);
-    el('back-levels').focus();
-    return;
-  }
   guideBasics++;
   updateGuide();
   rememberSession('game');
@@ -3886,10 +3883,10 @@ function updateGuide(){
   if(!tutorial||(!wrap&&(state.result||(!step&&!animation))))return;
   el('guide-count').textContent=wrap?tr('Dificuldades'):lesson?tr(lesson.heading||'Controles')+' · '+(guideBasics+1)+tr(' de ')+cameraLessons.length:
     approach?tr('Chegada ao pátio'):tr('Manobras · ')+Math.min(guideIndex+1,guideSteps.length)+tr(' de ')+guideSteps.length;
-  el('guide-text').textContent=tr(wrap?'A partir da fase 2, escolha qualquer dificuldade e repita quando quiser. Na dificuldade Fácil, as dicas são ilimitadas e todos os marcadores. Na dificuldade Normal, você tem uma dica e alguns marcadores intermediários. Na dificuldade Difícil, você joga sem dicas nem marcadores.':lesson?lesson.text:
+  el('guide-text').textContent=tr(wrap?'A partir da fase 2, escolha qualquer dificuldade e repita quando quiser. Na dificuldade Fácil, as dicas são ilimitadas e todos os movimentos têm marcadores. Na dificuldade Normal, você tem uma dica e alguns marcadores intermediários. Na dificuldade Difícil, você joga sem dicas nem marcadores. Para trocar de maquinista, use o botão no canto superior esquerdo do mapa.':lesson?lesson.text:
     approach?'Os trens estão chegando. Assim que pararem, vamos encaminhá-los aos terminais.':
     animation?'Os trens estão em movimento.':switchMotion?'A alavanca move as agulhas até a nova rota encaixar.':
-    guideIndex===2&&difficulty==='normal'?'Na dificuldade Normal, o marcador ▶ mostra algumas paradas intermediárias. Veja o exemplo circulado no trilho. Toque no botão ▶ amarelo para avançar.':
+    guideIndex===2&&difficulty==='normal'?'Na dificuldade Normal, o marcador ▶ mostra algumas paradas intermediárias. Veja o exemplo circulado. No Fácil, ele aparece em todo movimento. No Difícil, nunca aparece. Toque no botão ▶ amarelo para avançar.':
     guideIndex===2&&difficulty==='hard'?'Na dificuldade Difícil, observe os trilhos para prever o próximo movimento. Toque no botão ▶ amarelo para avançar.':step[1]);
   const bubble=el('guide-text').parentElement;
   if(bubble&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
@@ -4112,7 +4109,7 @@ window.addEventListener('resize',updateGameLayout);
 window.visualViewport?.addEventListener('resize',updateGameLayout);
 if(typeof screen!=='undefined')screen.orientation?.addEventListener?.('change',updateGameLayout);
 function rememberSession(screen){
-  if(!saveData||tutorialMapVisit||screen==='menu'||screen==='crew')return;
+  if(!saveData||screen==='menu'||screen==='crew')return;
   const saved={screen,stop:trailStop,difficulty,hintsUsed};
   if(screen==='game'&&state){
     saveData.reached=Math.max(saveData.reached??0,currentLevel);
@@ -4127,7 +4124,7 @@ function rememberSession(screen){
 window.addEventListener('pagehide',()=>{
   if(!el('game').hidden&&!animation&&!switchMotion)rememberSession('game');
 });
-function restoreMenu(saved,resumingTour=false){
+function restoreMenu(saved){
   if(difficulties.some(item=>item.id===saved?.difficulty))difficulty=saved.difficulty;
   hintsUsed=Math.min(1,Math.max(0,Number(saved?.hintsUsed)||0));
   if(Number.isInteger(saved?.stop)&&campaign[saved.stop]&&unlocked(saved.stop))trailStop=saved.stop;
@@ -4146,7 +4143,7 @@ function restoreMenu(saved,resumingTour=false){
     Object.assign(mapCamera,game.camera);
     const turnLessonIndex=cameraLessons.findIndex(lesson=>lesson.hint==='turn');
     const migratedLesson=!game.turnLessonVersion&&game.guideBasics>=turnLessonIndex?1:0;
-    guideBasics=game.guideBasics+migratedLesson+(resumingTour?1:0);
+    guideBasics=game.guideBasics+migratedLesson;
     guideIndex=game.guideIndex;
     guideView='';
     arrivalShown=true;
@@ -4199,7 +4196,7 @@ function openTrail(from=null,to=null){
 }
 for(const [i,world] of worlds.entries()){
   el('world-'+i).onclick=()=>{
-    if(tutorialMapVisit||activeWorld===i||!unlocked(world.start))return;
+    if(activeWorld===i||!unlocked(world.start))return;
     openTrail(Math.min(furthestStop(),world.start+world.count-1));
   };
 }
@@ -4223,7 +4220,7 @@ const difficultyDialog=el('difficulty-dialog');
 const difficultyInfoKey='patio-de-manobras.difficulty-info.v1';
 let bypassDifficultyInfo=false;
 try{bypassDifficultyInfo=localStorage.getItem(difficultyInfoKey)==='yes';}catch{}
-let chosenDifficulty=null;
+let chosenDifficulty=null,difficultyTransition=null;
 function trophy(metal){
   const ns='http://www.w3.org/2000/svg';
   const icon=document.createElementNS(ns,'svg');
@@ -4238,6 +4235,8 @@ function trophy(metal){
 }
 function showDifficultyList(){
   chosenDifficulty=null;
+  difficultyTransition=null;
+  el('difficulty-change').hidden=true;
   el('difficulty-title').textContent=tr('Escolha a dificuldade');
   el('difficulty-info').hidden=false;
   el('difficulty-info').setAttribute('aria-label',tr('Sobre as dificuldades'));
@@ -4299,12 +4298,37 @@ function launchDifficulty(mode){
   if(trailStop===0)setTutorialPrompt('offer');
   else startLevel(trailStop,mode.id);
 }
+function offerNextDifficulty(index,intro=false){
+  openTrail(index);
+  showDifficultyDetails(null);
+  difficultyTransition=intro?'intro':'next';
+  el('difficulty-title').textContent=tr(intro?'Sobre as dificuldades':'Próxima fase');
+  const details=el('difficulty-details'),message=document.createElement('p');
+  message.textContent=tr(intro?'A partir daqui, você pode escolher a dificuldade de cada fase.':'Quer jogar a próxima fase na mesma dificuldade?');
+  if(intro)details.prepend(message);
+  else details.replaceChildren(message);
+  const mode=difficulties.find(option=>option.id===difficulty);
+  el('difficulty-confirm').textContent=intro?tr('Escolher dificuldade'):tr('Continuar em')+' '+tr(mode.label);
+  el('difficulty-confirm').hidden=false;
+  el('difficulty-change').textContent=tr('Mudar dificuldade');
+  el('difficulty-change').hidden=intro;
+  difficultyDialog.showModal();
+  el('difficulty-confirm').focus();
+}
 el('difficulty-info').onclick=()=>showDifficultyDetails(null);
+el('difficulty-change').onclick=showDifficultyList;
 el('difficulty-back').onclick=()=>{
-  if(el('difficulty-copy').hidden)difficultyDialog.close();
+  if(difficultyTransition||el('difficulty-copy').hidden)difficultyDialog.close();
   else{showDifficultyList();el('difficulty-info').focus();}
 };
 el('difficulty-confirm').onclick=()=>{
+  if(difficultyTransition==='intro'){showDifficultyList();return;}
+  if(difficultyTransition==='next'){
+    difficultyDialog.close();
+    difficultyTransition=null;
+    startLevel(trailStop,difficulty);
+    return;
+  }
   if(!chosenDifficulty)return;
   if(el('difficulty-skip-info').checked){
     bypassDifficultyInfo=true;
@@ -4313,7 +4337,6 @@ el('difficulty-confirm').onclick=()=>{
   launchDifficulty(chosenDifficulty);
 };
 el('trail-play').onclick=()=>{
-  if(tutorialMapVisit){resumeTutorial();return;}
   if(trailMoving||!el('tutorial-prompt').hidden)return;
   if(trailStop===0){
     difficulty='normal';
@@ -4333,7 +4356,7 @@ el('confirm-skip').onclick=()=>{
     persistProgress();
   }
   setTutorialPrompt(null);
-  startLevel(1);
+  offerNextDifficulty(1,true);
 };
 el('levels').addEventListener('keydown',event=>{
   if(!el('tutorial-prompt').hidden){
@@ -4405,7 +4428,7 @@ function chooseSave(slot){
   activeSave=slot;
   saveData=loadSave(slot)||{progress:{},reached:0};
   progress=saveData.progress||{};
-  trailStop=null;state=null;continuousRun=false;tutorialMapVisit=false;
+  trailStop=null;state=null;continuousRun=false;
   difficulty='normal';hintsUsed=0;viewMode='3d';guideView='';
   selectedCrew=saveData.crew==='woman'?'woman':'man';
   selectedTone=Object.prototype.hasOwnProperty.call(skinTones,saveData.tone)?saveData.tone:'light';
@@ -4450,15 +4473,9 @@ el('save-confirm').onclick=()=>{
   deletingSave=false;deleteStep=0;deleteSlot=null;
   showSaveOptions();
 };
-function resumeTutorial(){
-  const snapshot=saveData?.snapshot;
-  tutorialMapVisit=false;
-  if(snapshot?.game)restoreMenu(snapshot,true);
-}
 el('start').onclick=openSaves;
-el('trail-saves').onclick=()=>{if(!tutorialMapVisit)openSaves();};
+el('trail-saves').onclick=openSaves;
 el('back-crew').onclick=()=>{
-  if(tutorialMapVisit){resumeTutorial();return;}
   if(crewFromMap){openTrail();return;}
   trailStop=null;
   showScreen('menu','menu');
@@ -4467,8 +4484,7 @@ for(const {person,tone,id} of portraits){
   el('crew-'+id).onclick=()=>{
     selectedCrew=person;selectedTone=tone;
     if(saveData){saveData.crew=person;saveData.tone=tone;updateSave();}
-    if(tutorialMapVisit)resumeTutorial();
-    else openTrail();
+    openTrail();
   };
 }
 el('try-again').onclick=()=>startLevel(currentLevel,difficulty,true);
@@ -4485,7 +4501,8 @@ function showVoyage(from){
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,start=performance.now();
   el('voyage-next').onclick=()=>{
     dialog.close();
-    openTrail(from===2?campaign.length-1:worlds[from+1].start);
+    if(from===2)openTrail(campaign.length-1);
+    else offerNextDifficulty(worlds[from+1].start);
   };
   function frame(now){
     if(!dialog.open)return;
@@ -4576,7 +4593,7 @@ function paintVoyage(c,from,t){
 el('next-level').onclick=()=>{
   const next=currentLevel+1;
   if(next===campaign.length||worldFor(next)!==worldFor(currentLevel))showVoyage(worldFor(currentLevel));
-  else{openTrail(next);el('trail-play').click();}
+  else offerNextDifficulty(next,currentLevel===0);
 };
 el('back-levels').onclick=()=>{crewFromMap=true;openCrew();};
 function leaveLevel(){
