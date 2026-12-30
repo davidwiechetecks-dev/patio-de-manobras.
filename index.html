@@ -1192,7 +1192,7 @@ for(const [index,spec] of campaign.entries()){
   if(index===0)continue;
   const map=worldFor(index),rank=index-worlds[map].start,count=spec.order.length;
   spec.pattern=(index+Math.floor(index/5))%5;
-  spec.growth=index<30?Math.min(2,1.05**index):Math.min(4,2*1.05**(index-30));
+  spec.growth=1+.006*index;
   spec.layout=spec.pattern===1||spec.pattern===3?'fan':'spine';
   if(rank>=7&&spec.pattern===4)spec.layout='fan';
   const coordinated=map===0?rank>=4&&rank%4!==1:map===1?rank%5!==1:(rank%6!==2||rank>=24);
@@ -1218,15 +1218,15 @@ for(const [index,spec] of campaign.entries()){
 }
 // Shortest safe solutions for each supported layout.
 const dispatchPar=[
-  5,4,5,[6,5,6],[7,8,7],[6,7,7],[7,8,8],[6,6,7],[7,6,6],[8,7,8],
-  7,[6,7,6],[7,6,7],[8,7,8],[7,8,7],8,8,[10,9,9,8],9,[8,8,8,9],
-  [10,9,9,10],[10,9,9,8],10,[8,8,8,9],10,[10,9,9,8],9,[8,9,9,10],9,9,
-  9,8,9,9,[9,8,8,8],[9,10,11,11],9,[11,10,10,11],[10,10,9,9],9,
-  9,9,[10,9,9,8],9,[9,10,8,10],10,[10,9,9,9],10,[9,10,10,11],10,
-  [10,10,11,10],11,[11,13,13,12],[11,11,11,12],11,11,[10,10,11,10],11,12,[12,11,12,12],
-  [10,11,11,11],11,[10,10,10,11],[14,13,14,12],[12,12,13,12],11,[13,11,12,14],[14,14,12,13],11,[12,13,11,11],
-  [11,10,11,11],[13,12,11,13],[12,11,11,12],[11,12,11,12],11,[11,11,11,12],[12,11,11,12],[13,11,12,12],[12,12,13,13],[12,13,12,13],
-  12,[16,16,15,14],[13,14,13,14],[16,16,16,15],[14,15,16,16],[14,13,14,13],[14,15,13,14],[15,15,16,15],[13,15,16,15],[15,13,14,14]
+  5,4,5,[6,5,6],[7,8,7],[6,7,7],[9,10,9],[6,6,7],[7,6,6],9,
+  9,[6,7,6],[7,6,7],9,[7,8,7],8,8,11,9,11,
+  [10,9,9,10],11,10,[8,8,8,9],12,11,9,[8,9,9,10],12,9,
+  9,8,12,9,11,[9,10,11,11],12,[11,10,10,11],[14,14,13,12],9,
+  13,9,11,9,[9,10,8,10],[13,12,12,12],12,13,12,13,
+  [13,13,14,13],15,[15,16,17,14],[15,15,15,16],15,15,14,15,[16,15,15,15],[16,14,15,15],
+  [14,15,15,14],15,14,[18,17,18,16],[16,16,17,16],15,[16,14,15,17],[17,17,14,16],15,[15,17,14,14],
+  [15,15,16,14],[17,16,15,17],15,[14,16,14,16],15,15,[15,15,15,16],[16,15,16,15],16,[16,16,16,17],
+  16,[18,19,19,17],[18,19,18,18],[19,19,20,18],[23,23,26,23],18,[19,19,18,18],20,23,[19,18,19,19]
 ];
 for(const [i,spec] of campaign.entries()){
   if(i===0)continue;
@@ -1595,22 +1595,12 @@ function compileDispatch(net){
     return ids.map(id=>route(id));
   });
   const offsets=wagonOffsets(net.wagons);
-  const stockScale=.66;
-  const stops=[...new Set([...net.positions,...net.goals,...paths.flatMap(moves=>
-    moves.filter(move=>move?.distance).map(move=>ids[move.next]))])];
-  let nearest=Infinity;
-  for(let i=0;i<stops.length;i++){
-    const [x,y]=net.nodes[stops[i]];
-    for(const other of stops.slice(i+1)){
-      const [a,b]=net.nodes[other];
-      nearest=Math.min(nearest,Math.hypot(a-x,b-y));
-    }
-  }
-  const clearance=(offsets[0]+15+23)*stockScale+9;
-  const worldScale=net.tutorial?1:clearance/Math.min(52,nearest);
-  const scale=net.tutorial?.49:stockScale/worldScale;
+  const count=net.goals.length;
+  const scale=net.tutorial?.49:net.wagons
+    ? Math.min(.79,(58+Math.min(net.wagons,20)*.48)/(offsets[0]+15))
+    : count>=5?.55:count>=4?.60:.66;
   return {ids,index,paths,arrivals,base:ids.length,dispatch:net.dispatch,initial:net.positions.map(id=>index.get(id)),
-    net,offsets,scale,worldScale,trainPaths:compileTrainPaths(net),trafficFrames:new Map(),trafficPairs:new Map()};
+    net,offsets,scale,trainPaths:compileTrainPaths(net),trafficFrames:new Map(),trafficPairs:new Map()};
 }
 class DispatchQueue{
   constructor(){this.items=[];}
@@ -2595,11 +2585,8 @@ let viewMode='3d', followTrain=null;
 const initialCamera={yaw:0,elevation:.94,zoom:1.02,x:500,y:247};
 const mapCamera={...initialCamera};
 const cameraEye=2200;
-// Rail and scenery positions use normalized coordinates. The viewport converts
-// both axes to the same world scale, keeping rolling stock at a fixed size.
-const yardWorldScale=()=>dispatchModel.worldScale;
-const railUnit=()=>1/yardWorldScale();
-const cameraScale=()=>mapCamera.zoom*yardWorldScale();
+const railUnit=()=>currentLevel===0?1:Math.max(.55,trainScale()/.66);
+const cameraScale=()=>mapCamera.zoom;
 function yardCenter2D(){
   return currentLevel===0?[initialCamera.x,initialCamera.y]:[mapCamera.x,mapCamera.y];
 }
@@ -2607,20 +2594,10 @@ function projectYard2D([x,y]){
   const [cx,cy]=yardCenter2D(),zoom=currentLevel===0?1:cameraScale();
   return [500+(x-cx)*zoom,247+(y-cy)*zoom];
 }
-function mapHomeX(){
-  if(yardWorldScale()>2){
-    const entries=network.positions.map(id=>nodes[id][0]);
-    return entries.reduce((sum,x)=>sum+x,0)/entries.length+35;
-  }
-  return portThemes.has(layoutTheme())?570:initialCamera.x;
-}
-function mapHomeY(){
-  if(yardWorldScale()<=2)return initialCamera.y;
-  const entries=network.positions.map(id=>nodes[id][1]).sort((a,b)=>a-b);
-  return entries[Math.floor(entries.length/2)];
-}
+function mapHomeX(){return initialCamera.x;}
+function mapHomeY(){return initialCamera.y;}
 function resetMapCamera(){
-  Object.assign(mapCamera,initialCamera,{x:mapHomeX(),y:mapHomeY()});
+  Object.assign(mapCamera,initialCamera,{zoom:currentLevel===0?initialCamera.zoom:.96});
   followTrain=null;
 }
 function changeElevation(delta){
@@ -2653,7 +2630,7 @@ function moveMapCenter(x,y){
 }
 function moveCameraWithGesture(from,to,factor=1){
   const before=worldUnder(...from);
-  mapCamera.zoom=clamp(mapCamera.zoom*factor,Math.min(.55,.85/yardWorldScale()),6.5);
+  mapCamera.zoom=clamp(mapCamera.zoom*factor,.55,6.5);
   const after=worldUnder(...to);
   moveMapCenter(mapCamera.x+before[0]-after[0],mapCamera.y+before[1]-after[1]);
 }
@@ -3449,6 +3426,24 @@ function getTrainFrame(index){
   return {path:[...path,...segment],smoke:t<1?t:null,load,
     headlight:!arrival||t<.2||t>=.97||Math.floor(animation.elapsed/125)%2===0};
 }
+function smokePuff(path,age){
+  const scale=trainScale();
+  const [x,y,yaw]=trainPose(path,age*5*scale);
+  return pointFor(x,y,yaw)(11.5*scale,0,(34.5+age*4)*scale);
+}
+function drawTrainSmoke(frame,project){
+  if(frame.hidden||frame.smoke==null)return;
+  const scale=trainScale();
+  for(let age=4;age>=0;age--){
+    const point=smokePuff(frame.path,age);
+    const [x,y,z]=point;
+    const [sx,sy]=project?project(point):[x,y-z*.25];
+    const radius=(2.2+age*.8)*scale*(project?cameraScale():1);
+    ctx.globalAlpha=(.46-age*.065)*Math.min(1,frame.smoke*5);
+    circle(sx,sy,radius,'#f5efd9');
+  }
+  ctx.globalAlpha=1;
+}
 function paintFace(points,color){
   ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);
   for(let i=1;i<points.length;i++)ctx.lineTo(points[i][0],points[i][1]);
@@ -3624,7 +3619,7 @@ function buildRailStopTies(net,model){
     if(!stops.has(to))return [];
     const [x,y]=net.nodes[from],[a,b]=net.nodes[to],length=Math.hypot(a-x,b-y);
     const dx=(a-x)/length,dy=(b-y)/length;
-    const gauge=1/model.worldScale;
+    const gauge=net.tutorial?1:Math.max(.55,model.scale/.66);
     return [gauge,7*gauge].map(distance=>{
       const u=a-dx*distance,v=b-dy*distance;
       return {stop:to,line:[u-dy*12*gauge,v+dx*12*gauge,u+dy*12*gauge,v-dx*12*gauge]};
@@ -3702,15 +3697,8 @@ function draw2D(){
     if(state.positions.indexOf(position)!==state.positions.lastIndexOf(position))continue;
     const frame=frames[i];
     if(frame.hidden)continue;
-    if(frame.smoke!=null){
-      const [x,y,angle]=trainPose(frame.path,0);
-      for(let j=4;j>=0;j--){
-        ctx.globalAlpha=(.39-j*.05)*Math.min(1,frame.smoke*5);
-        circle(x+7*Math.cos(angle)-j*4,y+7*Math.sin(angle)-3-j*5,3+j*1.5,'#f4ebd9');
-      }
-      ctx.globalAlpha=1;
-    }
     drawTrain2D(frame.path,i,frame.headlight);
+    drawTrainSmoke(frame);
   }
   drawGrainLoad(null,frames);
   drawNextStops(point=>point,0,0);
@@ -3814,15 +3802,7 @@ function draw(){
   }
   sorted.sort((a,b)=>a.depth-b.depth);
   for(const item of sorted)paintFace(item.points,item.color);
-  for(const frame of trainFrames)if(frame.smoke!=null){
-    for(let i=4;i>=0;i--){
-      const [x,y,yaw]=trainPose(frame.path,i*4);
-      const [sx,sy]=project([x+12*Math.cos(yaw),y+12*Math.sin(yaw)-i*2,35+i*3.6]);
-      ctx.globalAlpha=(.39-i*.055)*Math.min(1,frame.smoke*5);
-      circle(sx,sy,(2.4+i*.9)*mapCamera.zoom,'#f9efde');
-    }
-    ctx.globalAlpha=1;
-  }
+  for(const frame of trainFrames)drawTrainSmoke(frame,project);
   drawGrainLoad(project,trainFrames);
   const boardPixels=1000/(el('yard').clientWidth||1000);
   const drawnSignalLabels=[];
@@ -4404,7 +4384,7 @@ function rememberSession(screen){
     saveData.reached=Math.max(saveData.reached??0,currentLevel);
     saved.game={
       network:{...network,preset:network.preset?{...network.preset,switches:[...network.preset.switches]}:null},
-      state,histories,viewMode,camera:approach?{...initialCamera,x:mapHomeX()}:{...mapCamera},guideBasics,guideIndex,turnLessonVersion:1,continuousLessonVersion:1
+      state,histories,viewMode,camera:approach?{...initialCamera,x:mapHomeX()}:{...mapCamera},guideBasics,guideIndex,turnLessonVersion:1,continuousLessonVersion:1,overviewCameraVersion:1
     };
   }
   saveData.snapshot=JSON.parse(JSON.stringify(saved));
@@ -4455,7 +4435,8 @@ function restoreMenu(saved){
       return;
     }
     viewMode=game.viewMode==='2d'?'2d':'3d';
-    Object.assign(mapCamera,game.camera);
+    if(game.overviewCameraVersion||trailStop===0)Object.assign(mapCamera,game.camera);
+    else resetMapCamera();
     const turnLessonIndex=cameraLessons.findIndex(lesson=>lesson.hint==='turn');
     const migratedLesson=!game.turnLessonVersion&&game.guideBasics>=turnLessonIndex?1:0;
     guideBasics=game.guideBasics+migratedLesson;
