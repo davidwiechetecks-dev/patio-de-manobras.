@@ -603,6 +603,8 @@ html.app-fits-screen #start.center-button{padding-inline:27px}
 const el=id=>document.getElementById(id);
 const ctx=el('yard').getContext('2d');
 const english={
+  "Contador de turnos": "Turn counter",
+  "O contador Turno mostra quantos turnos você já usou. Ele aumenta quando pelo menos um trem avança. No avanço contínuo, ele conta cada turno executado.": "The Turn counter shows how many turns you have used. It increases when at least one train moves. In continuous dispatch, it counts each turn played.",
   "Escolha um save": "Choose a save",
   "Escolha o save para excluir": "Choose a save to delete",
   "Excluir save": "Delete save",
@@ -755,6 +757,8 @@ const english={
   "Todos os trens chegaram em ": "All trains arrived in "
 };
 const spanish={
+  "Contador de turnos": "Contador de turnos",
+  "O contador Turno mostra quantos turnos você já usou. Ele aumenta quando pelo menos um trem avança. No avanço contínuo, ele conta cada turno executado.": "El contador de turnos muestra cuántos turnos has usado. Aumenta cuando avanza al menos un tren. En el avance continuo, cuenta cada turno ejecutado.",
   "Escolha um save": "Elige una partida",
   "Escolha o save para excluir": "Elige una partida para borrar",
   "Excluir save": "Borrar partida",
@@ -3797,6 +3801,7 @@ const guideSteps=[
 const cameraLessons=[
   {targets:['guide-continue'],heading:'Objetivo',text:'Leve cada trem à plataforma do mesmo número. Use os semáforos para segurar ou liberar os trens e as chaves para escolher o caminho.'},
   {targets:['guide-continue'],heading:'Turnos e segurança',text:'Ajuste os controles antes de tocar no ▶ amarelo. Cada toque avança um turno e move os trens liberados. Colisão ou plataforma errada dá 0 estrelas.'},
+  {targets:['guide-continue'],hint:'turn',heading:'Contador de turnos',text:'O contador Turno mostra quantos turnos você já usou. Ele aumenta quando pelo menos um trem avança. No avanço contínuo, ele conta cada turno executado.'},
   {targets:['guide-continue'],heading:'Como ganhar estrelas',text:'Nesta fase, vença em até 5 turnos para ganhar 3 estrelas, em 6 ou 7 para ganhar 2, ou em 8 ou mais para ganhar 1. As metas mudam por fase e aparecem no mapa.'},
 
   {targets:['guide-continue'],heading:'Gestos no 3D',text:'Você também pode usar os dedos para navegar no 3D. Arraste com um dedo para mover a câmera. Com dois dedos, deslize para girar ou inclinar e faça uma pinça para ajustar o zoom.'},
@@ -4113,7 +4118,7 @@ function rememberSession(screen){
     saveData.reached=Math.max(saveData.reached??0,currentLevel);
     saved.game={
       network:{...network,preset:network.preset?{...network.preset,switches:[...network.preset.switches]}:null},
-      state,histories,viewMode,camera:approach?{...initialCamera,x:mapHomeX()}:{...mapCamera},guideBasics,guideIndex
+      state,histories,viewMode,camera:approach?{...initialCamera,x:mapHomeX()}:{...mapCamera},guideBasics,guideIndex,turnLessonVersion:1
     };
   }
   saveData.snapshot=JSON.parse(JSON.stringify(saved));
@@ -4139,7 +4144,9 @@ function restoreMenu(saved,resumingTour=false){
     histories=game.histories;
     viewMode=game.viewMode==='2d'?'2d':'3d';
     Object.assign(mapCamera,game.camera);
-    guideBasics=game.guideBasics+(resumingTour?1:0);
+    const turnLessonIndex=cameraLessons.findIndex(lesson=>lesson.hint==='turn');
+    const migratedLesson=!game.turnLessonVersion&&game.guideBasics>=turnLessonIndex?1:0;
+    guideBasics=game.guideBasics+migratedLesson+(resumingTour?1:0);
     guideIndex=game.guideIndex;
     guideView='';
     arrivalShown=true;
