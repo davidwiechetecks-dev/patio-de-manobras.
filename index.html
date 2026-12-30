@@ -399,8 +399,10 @@ html.app-fits-screen #start.center-button{padding-inline:27px}
 .difficulty-option .difficulty-trophy{justify-self:center;transform:translateY(-.5px)}
 .difficulty-stars{white-space:nowrap;color:#ffda85}
 #difficulty-details p{margin:5px 0 8px;line-height:1.3}
-#difficulty-remember{display:flex;align-items:center;gap:6px}
+#difficulty-remember{display:flex;align-items:center;gap:8px}
+#difficulty-remember[hidden]{display:none}
 .difficulty-actions{display:flex;justify-content:flex-end;gap:6px;margin-top:7px}
+#run-route{text-align:center;color:#ffe3a2}
 #difficulty-confirm.required-choice{outline:2px solid #ffdc76;outline-offset:2px;box-shadow:0 0 12px #ffdc7680}
 #difficulty-confirm{background:#efd285;color:#252a20;font-weight:750}
 #hint[aria-disabled="true"]:not(:disabled){opacity:.62}
@@ -520,7 +522,7 @@ html.app-fits-screen #start.center-button{padding-inline:27px}
 <section id="game" hidden>
 <div id="game-content">
 <button class="back" id="back-game" aria-label="Voltar ao mapa" data-en-aria-label="Back to map" title="Voltar ao mapa" data-en-title="Back to map" data-en="‹ Map">‹ Mapa</button>
-<header class="tutorial-header"><div class="game-heading"><h2 id="level-title">Fase 1 · Primeiro cruzamento</h2></div><div class="game-heading"><span id="turn"></span><div class="view-modes" role="group" aria-label="Modo de visualização" data-en-aria-label="View mode"><button id="view-2d" aria-pressed="false">2D</button><button id="view-3d" aria-pressed="true">3D</button></div><button id="sound" aria-pressed="true" aria-label="Som ligado" data-en-aria-label="Sound on"><span class="wide-label">Som ligado</span><span class="compact-label" aria-hidden="true">🔊</span></button><button id="hint" type="button" data-en="Hint">Dica</button><button id="restart-level" type="button" aria-label="Reiniciar fase" data-en-aria-label="Restart level" title="Reiniciar fase" data-en-title="Restart level"><span class="wide-label" data-en="Restart">Reiniciar</span><span class="compact-label" aria-hidden="true">↻</span></button></div></header>
+<header class="tutorial-header"><div class="game-heading"><h2 id="level-title">Fase 1 · Primeiro cruzamento</h2></div><div class="game-heading"><span id="turn"></span><div class="view-modes" role="group" aria-label="Modo de visualização" data-en-aria-label="View mode"><button id="view-2d" aria-pressed="false">2D</button><button id="view-3d" aria-pressed="true">3D</button></div><button id="sound" aria-pressed="true" aria-label="Som ligado" data-en-aria-label="Sound on"><span class="wide-label">Som ligado</span><span class="compact-label" aria-hidden="true">🔊</span></button><button id="hint" type="button" data-en="Hint">Dica</button><button id="run-route" type="button" class="center-button" aria-label="Ação contínua"><span class="wide-label">⏩ Ação contínua</span><span class="compact-label" aria-hidden="true">⏩</span></button><button id="restart-level" type="button" aria-label="Reiniciar fase" data-en-aria-label="Restart level" title="Reiniciar fase" data-en-title="Restart level"><span class="wide-label" data-en="Restart">Reiniciar</span><span class="compact-label" aria-hidden="true">↻</span></button></div></header>
 <div class="tutorial-dialog" id="guide">
   <canvas class="conductor-art" id="guide-art" width="260" height="172" aria-hidden="true"></canvas>
   <div class="speech" role="status" aria-atomic="true">
@@ -595,6 +597,9 @@ html.app-fits-screen #start.center-button{padding-inline:27px}
 const el=id=>document.getElementById(id);
 const ctx=el('yard').getContext('2d');
 const english={
+  "Ação contínua": "Continuous action",
+  "Parar ação contínua": "Stop continuous action",
+  "Toque em ⏩ Ação contínua. Em dois turnos, o trem 2 passa pela chave B e estaciona na plataforma 2. Aqui a ação para para você ajustar a próxima chave.": "Tap ⏩ Continuous action. Over two turns, Train 2 passes Switch B and parks at Platform 2. The action pauses here so you can set the next switch.",
   "Meta varia conforme o traçado": "Target varies by layout",
   "Abra juntos estes sinais e mantenha os demais sinais de partida fechados.": "Open these signals together and keep the other departure signals closed.",
   "Continuar nesta dificuldade até voltar ao mapa ou ao menu.": "Keep this difficulty until you return to the map or menu.",
@@ -758,6 +763,9 @@ const english={
   "Todos os trens chegaram em ": "All trains arrived in "
 };
 const spanish={
+  "Ação contínua": "Acción continua",
+  "Parar ação contínua": "Detener acción continua",
+  "Toque em ⏩ Ação contínua. Em dois turnos, o trem 2 passa pela chave B e estaciona na plataforma 2. Aqui a ação para para você ajustar a próxima chave.": "Pulsa ⏩ Acción continua. En dos turnos, el tren 2 pasa el desvío B y se estaciona en el andén 2. La acción se detiene aquí para que puedas ajustar el siguiente desvío.",
   "Meta varia conforme o traçado": "La meta varía según el trazado",
   "Abra juntos estes sinais e mantenha os demais sinais de partida fechados.": "Abre juntas estas señales y mantén cerradas las demás señales de salida.",
   "Continuar nesta dificuldade até voltar ao mapa ou ao menu.": "Conservar esta dificultad hasta volver al mapa o al menú.",
@@ -1167,15 +1175,15 @@ for(const [index,spec] of campaign.entries()){
 }
 // Shortest safe solutions for each supported layout.
 const dispatchPar=[
-  5,4,5,[6,5,6],[7,8,7],[6,7,7],[9,10,9],[6,6,7],[7,6,6],9,
-  [9,9,10],[6,7,6],[7,6,7],9,9,8,8,11,9,[9,8,8,9],
-  [10,9,9,10],11,9,[8,8,8,9],11,11,9,[8,9,9,10],11,9,
-  10,8,11,[9,9,9,10],[13,11,13,12],[9,9,10,10],11,10,[12,13,11,11],10,
-  11,9,11,9,[9,10,8,10],12,12,13,12,13,
+  5,4,5,[6,5,6],[7,8,7],[6,7,7],[7,8,8],[6,6,7],[7,6,6],9,
+  [7,7,8],[6,7,6],[7,6,7],9,[7,8,7],8,8,11,9,[9,8,8,9],
+  [10,9,9,10],11,9,[8,8,8,9],10,11,9,[8,9,9,10],9,9,
+  10,8,9,[9,9,9,10],[13,11,13,12],[9,9,10,10],9,10,[12,13,11,11],10,
+  9,9,11,9,[9,10,8,10],12,12,13,12,13,
   [13,13,14,13],15,[15,14,17,14],[15,15,15,16],15,15,14,15,[16,15,15,15],[16,14,15,15],
-  [14,14,15,14],[15,15,16,15],14,[17,16,17,15],15,15,[16,14,15,15],[17,17,14,16],15,[15,17,14,14],
+  [14,15,15,14],[15,15,16,15],14,[17,16,17,15],15,15,[16,14,15,15],[17,17,14,16],15,[15,17,14,14],
   [15,14,14,14],[17,16,14,16],15,[14,16,14,16],15,15,[15,15,15,16],[14,15,16,15],16,[16,16,16,17],
-  16,[18,18,17,17],18,[18,19,18,18],23,18,[19,19,18,18],[18,19,18,19],23,[19,18,19,19]
+  16,[18,19,19,17],[18,19,18,18],[18,19,18,18],23,18,[19,19,18,18],19,23,[19,18,19,19]
 ];
 for(const [i,spec] of campaign.entries()){
   if(i===0)continue;
@@ -1335,7 +1343,29 @@ function buildNetwork(spec,index){
   const growth=spec.growth||1,extension=(eastEdge-westEdge)*(growth-1)/2;
   const bounds={left:westEdge-extension,right:eastEdge+extension};
   const dispatch=spec.dispatch?departureGroups(spec.order,spec.dispatch):null;
-  return {nodes,tracks,goals,fixed,levers,signals,positions,approaches,dispatch,railLayoutVersion:1,puzzleVersion:2,bounds};
+  const net={nodes,tracks,goals,fixed,levers,signals,positions,approaches,dispatch,railLayoutVersion:1,puzzleVersion:2,bounds};
+  widenConsistLayout(net);
+  return net;
+}
+function widenConsistLayout(net,histories){
+  if(net.railLayoutVersion>=2)return histories;
+  // Expand the area where trains queue by the switches, keeping the platforms in view.
+  const stretchX=x=>{
+    if(x<=100||x>=925)return x;
+    if(x<280)return 100+(x-100)*.72;
+    if(x<=640)return 229.6+(x-280)*1.28;
+    return 690.4+(x-640)*(234.6/285);
+  };
+  const stretch=([x,y])=>[stretchX(x),y];
+  for(const id of Object.keys(net.nodes))net.nodes[id]=stretch(net.nodes[id]);
+  for(const signal of net.signals){
+    signal.point=stretch(signal.point);
+    if(signal.anchor)signal.anchor=stretch(signal.anchor);
+  }
+  for(const approach of net.approaches)approach.path=approach.path.map(stretch);
+  if(net.bounds)net.bounds={left:stretchX(net.bounds.left),right:stretchX(net.bounds.right)};
+  net.railLayoutVersion=2;
+  return histories?.map(path=>path.map(stretch));
 }
 function departureGroups(order,{pairs,strict,offset,singlesFirst}){
   const middle=Math.ceil(order.length/2);
@@ -1473,7 +1503,7 @@ function unsafeTraffic(model,starts,routes,histories=null){
     if(blocked===undefined){
       const a=sequences[i]??(sequences[i]=frames(i));
       const b=sequences[j]??(sequences[j]=frames(j));
-      blocked=a.some((boxes,frame)=>consistsOverlap(boxes,b[frame],3));
+      blocked=a.some((boxes,frame)=>consistsOverlap(boxes,b[frame],model.net.railLayoutVersion>=2?8:3));
       if(!histories)model.trafficPairs.set(key,blocked);
     }
     if(blocked)return true;
@@ -2309,6 +2339,7 @@ function throwSwitch(id,key){
   switchMotion.frame=requestAnimationFrame(tick);
 }
 function reset(){
+  stopRunningRoute();
   clearHint();
   if(approach)cancelAnimationFrame(approach.frame);
   approach=null;
@@ -2384,7 +2415,32 @@ function startApproach(){
   }
   approach.frame=requestAnimationFrame(tick);
 }
-function playTurn(){
+let runningRoute=false;
+let routeFrame=0;
+function stopRunningRoute(){
+  runningRoute=false;
+  cancelAnimationFrame(routeFrame);
+  routeFrame=0;
+}
+function finishTurn(next,paths){
+  paths.forEach((path,i)=>histories[i].push(...path));
+  state=next;
+  saveVictory();
+  if(runningRoute&&currentLevel===0&&state.turn>=4){
+    guideIndex++;
+    stopRunningRoute();
+  }
+  if(state.result)stopRunningRoute();
+  render();
+  if(runningRoute){
+    routeFrame=requestAnimationFrame(()=>{
+      routeFrame=0;
+      if(el('game').hidden||el('app').inert||el('signal-warning').open){stopRunningRoute();render();return;}
+      playTurn(true);
+    });
+  }
+}
+function playTurn(continuing=false){
   if(animation || approach || state.result || el('signal-warning').open)return;
   const requested=nextTrainRoutes(state);
   const requestedStops=requested.map((route,i)=>route.at(-1)??state.positions[i]);
@@ -2392,12 +2448,16 @@ function playTurn(){
   const routes=windowGroup?requested.map(()=>[]):protectedRoutes(dispatchModel,state.positions,requested,histories);
   const moving=routes.some(route=>route.length);
   if(!moving){
+    const wasRunningRoute=runningRoute;
+    stopRunningRoute();
+    if(continuing){render();return;}
     if(windowGroup){
       el('step').animate?.([{transform:'translate(-50%,-50%) scale(1)'},{transform:'translate(-50%,-50%) scale(.9)'},{transform:'translate(-50%,-50%) scale(1)'}],200);
     }else if(requested.some(route=>route.length))showGameNotice(tr('Trecho ocupado'),
       tr('A locomotiva e todos os vagões precisam de espaço livre. Segure os trens nos sinais até a via ficar livre.'));
     else showGameNotice(tr('Trens aguardando'),tr('Libere o sinal de pelo menos um dos trens para seguir.'));
-    if(currentLevel===0)guideIndex--;
+    if(currentLevel===0&&!wasRunningRoute)guideIndex--;
+    render();
     return;
   }
   const next=advance(state,routes);
@@ -2408,10 +2468,7 @@ function playTurn(){
   const loading=arrival && next.result!=='lose';
   if(moving)playTrainSound((arrival?arrivalTime:travelTime)/1000,arrival,loading);
   if(reduced || !moving){
-    paths.forEach((path,i)=>histories[i].push(...path));
-    state=next;
-    saveVictory();
-    render();
+    finishTurn(next,paths);
     return;
   }
   const durations=next.positions.map((p,i)=>p===state.positions[i]?0:(p===goals[i]?arrivalTime:travelTime));
@@ -2420,16 +2477,15 @@ function playTurn(){
   function tick(now){
     animation.elapsed=Math.max(0,now-animation.start);
     if(animation.elapsed>=animation.duration){
-      paths.forEach((path,i)=>histories[i].push(...path));
-      state=next;
       animation=null;
-      saveVictory();
-      render();
+      finishTurn(next,paths);
       return;
     }
     if(shownTrainsOverlap()){
+      const wasRunningRoute=runningRoute;
+      stopRunningRoute();
       animation=null;
-      if(currentLevel===0)guideIndex--;
+      if(currentLevel===0&&!wasRunningRoute)guideIndex--;
       render();
       showGameNotice(tr('Trecho ocupado'),tr('A locomotiva e todos os vagões precisam de espaço livre. Segure os trens nos sinais até a via ficar livre.'));
       return;
@@ -2975,7 +3031,9 @@ function placeSignals(signals){
   for(const signal of signals){
     const [x,y]=signal.anchor??signal.point;
     signal.anchor=[x,y];
-    const point=placeSceneryAt(x,y,[-10,-12,10,12],[8,16,24,32,40,50,60,72,84,98,112,128,146,164,184,204,228],59,true);
+    const footprint=[-10,-12,10,12];
+    const point=placeSceneryAt(x,y,footprint,[8,16,24,32,40,50,60,72,84,98,112,128,146,164,184,204,228],59,true)
+      ??placeSceneryAt(x,y,footprint,Array.from({length:48},(_,i)=>12+i*6),59,true);
     if(!point)throw Error('No clear position for '+signal.id);
     signal.point=point;
   }
@@ -3485,7 +3543,7 @@ function buildRailStopTies(net,model){
   });
 }
 function drawNextStops(project,offsetX=0,offsetY=0){
-  if(difficulty==='hard'||(difficulty==='normal'&&state.turn>=2)||animation||approach||switchMotion||state.result)return;
+  if(runningRoute||difficulty==='hard'||(difficulty==='normal'&&state.turn>=2)||animation||approach||switchMotion||state.result)return;
   const requested=nextTrainRoutes(state);
   const stopsRequested=requested.map((route,i)=>route.at(-1)??state.positions[i]);
   if(departureWindow(network.dispatch,network.positions,state.positions,stopsRequested))return;
@@ -3916,9 +3974,8 @@ const guideSteps=[
   ['s3','O trem 2 está no cruzamento e vai sair no próximo turno. Agora toque no semáforo 2 do trem 3 para liberá-lo.'],
   ['step','Toque em ▶. O trem 2 vai para a chave A e o trem 3 entra no cruzamento.'],
   ['a','Toque na alavanca A para direcionar os trens 2 e 3 à chave B.'],
-  ['step','Toque em ▶ para levar o trem 2 até a chave B.'],
   ['b','Toque na alavanca B para apontar para a plataforma 2.'],
-  ['step','Toque em ▶ para estacionar o trem 2 na plataforma 2. Quando o trecho final não tem desvios nem semáforos, o trem segue direto.'],
+  ['run-route','Toque em ⏩ Ação contínua. Em dois turnos, o trem 2 passa pela chave B e estaciona na plataforma 2. Aqui a ação para para você ajustar a próxima chave.'],
   ['b','O trem 3 chegou à chave B. Toque na alavanca B para apontar para a plataforma 3.'],
   ['step','Toque em ▶ para estacionar o trem 3 na plataforma 3. O caminho final está livre, então ele chega em um único turno.']
 ];
@@ -3973,7 +4030,7 @@ function completeCameraLesson(id){
 }
 function updateGuide(){
   const tutorial=currentLevel===0,step=guideSteps[guideIndex];
-  const busy=Boolean(animation||switchMotion||approach||state.result);
+  const busy=Boolean(runningRoute||animation||switchMotion||approach||state.result);
   const lesson=tutorial&&!busy?activeCameraLesson():null;
   el('hint').disabled=busy;
   const remaining=difficulties.find(item=>item.id===difficulty).hints-hintsUsed;
@@ -3982,11 +4039,18 @@ function updateGuide(){
   el('restart-level').disabled=tutorial && state.result!=='win';
   el('view-2d').disabled=tutorial && guideBasics!==switchTo2DLesson;
   el('view-3d').disabled=tutorial && guideBasics===returnTo3DLesson && guideIndex<practiceSteps;
-  for(const id of [...controls.map(control=>control.id),'step']){
+  for(const id of [...controls.map(control=>control.id),'step','run-route']){
     const enabled=!busy && (!tutorial||(!lesson&&id===step?.[0]));
     el(id).disabled=!enabled;
     el(id).classList.toggle('active',enabled&&(tutorial || id==='step'));
   }
+  const runButton=el('run-route');
+  if(runningRoute&&!tutorial)runButton.disabled=false;
+  runButton.querySelector('.wide-label').textContent=runningRoute?'■ '+tr('Parar ação contínua'):'⏩ '+tr('Ação contínua');
+  runButton.querySelector('.compact-label').textContent=runningRoute?'■':'⏩';
+  runButton.setAttribute('aria-label',tr(runningRoute?'Parar ação contínua':'Ação contínua'));
+  runButton.title=runButton.getAttribute('aria-label');
+  runButton.classList.toggle('tutorial-target',tutorial&&!busy&&!lesson&&step?.[0]==='run-route');
   for(const id of lessonButtons)el(id).classList.toggle('tutorial-target',
     Boolean(lesson&&(lesson.targets.includes(id)||lesson.hint===id)));
   const wrap=tutorialWrapUp();
@@ -4023,15 +4087,17 @@ function updateGuide(){
   talk(start);
 }
 function guideAction(id,key){
+  if(runningRoute)return;
   if(el('app').inert || animation || switchMotion || approach || state.result)return;
   if(currentLevel===0){
     if(activeCameraLesson()||guideSteps[guideIndex]?.[0]!==id)return;
-    guideIndex++;
+    if(id!=='run-route')guideIndex++;
   }
   clearHint();
   if(controls.find(control=>control.id===id)?.routes)throwSwitch(id,key);
   else if(key){state[key]=!state[key];render();}
   else {
+    runningRoute=id==='run-route';
     playTurn();
   }
 }
@@ -4061,7 +4127,7 @@ function hintCommand(control,on){
   return tr('Ajuste ')+controlText(control.label)+tr(' para ')+destination+'.';
 }
 function requestHint(){
-  if(el('app').inert||animation||switchMotion||approach||state.result)return;
+  if(runningRoute||el('app').inert||animation||switchMotion||approach||state.result)return;
   if(difficulty==='hard'){
     showGameNotice(tr('Dicas indisponíveis'),tr('O modo Difícil não tem dicas. Volte ao mapa e selecione Fácil ou Normal para jogar com ajuda.'));
     return;
@@ -4181,6 +4247,10 @@ document.addEventListener('click',event=>{
   if(!audioContext || audioContext.state==='suspended')beginSoundtrack();
 },true);
 el('step').onclick=()=>guideAction('step');
+el('run-route').onclick=()=>{
+  if(runningRoute&&currentLevel!==0){stopRunningRoute();render();return;}
+  guideAction('run-route');
+};
 el('hint').onclick=requestHint;
 el('hint-retry').onclick=()=>startLevel(currentLevel,difficulty,true);
 el('restart-level').onclick=()=>{
@@ -4239,7 +4309,7 @@ function rememberSession(screen){
     saveData.reached=Math.max(saveData.reached??0,currentLevel);
     saved.game={
       network:{...network,preset:network.preset?{...network.preset,switches:[...network.preset.switches]}:null},
-      state,histories,viewMode,camera:approach?{...initialCamera,x:mapHomeX()}:{...mapCamera},guideBasics,guideIndex,turnLessonVersion:1
+      state,histories,viewMode,camera:approach?{...initialCamera,x:mapHomeX()}:{...mapCamera},guideBasics,guideIndex,turnLessonVersion:1,continuousLessonVersion:1
     };
   }
   saveData.snapshot=JSON.parse(JSON.stringify(saved));
@@ -4249,7 +4319,7 @@ window.addEventListener('pagehide',()=>{
   if(!el('game').hidden&&!animation&&!switchMotion)rememberSession('game');
 });
 function migrateRailLayout(net,trainHistories){
-  if(net.railLayoutVersion)return trainHistories;
+  if(net.railLayoutVersion)return widenConsistLayout(net,trainHistories);
   const moved=new Map();
   for(const [id,point] of Object.entries(net.nodes)){
     const approach=id.match(/^approach(\d+)-(\d+)$/),main=id.match(/^main(\d+)$/);
@@ -4261,7 +4331,7 @@ function migrateRailLayout(net,trainHistories){
     net.nodes[id]=updated;
   }
   net.railLayoutVersion=1;
-  return trainHistories.map(path=>path.map(point=>moved.get(point.join(','))||point));
+  return widenConsistLayout(net,trainHistories.map(path=>path.map(point=>moved.get(point.join(','))||point)));
 }
 function restoreMenu(saved){
   if(difficulties.some(item=>item.id===saved?.difficulty))difficulty=saved.difficulty;
@@ -4292,7 +4362,7 @@ function restoreMenu(saved){
     const turnLessonIndex=cameraLessons.findIndex(lesson=>lesson.hint==='turn');
     const migratedLesson=!game.turnLessonVersion&&game.guideBasics>=turnLessonIndex?1:0;
     guideBasics=game.guideBasics+migratedLesson;
-    guideIndex=game.guideIndex;
+    guideIndex=trailStop===0&&!game.continuousLessonVersion&&game.guideIndex>=7?game.guideIndex-1:game.guideIndex;
     guideView='';
     arrivalShown=true;
     syncCameraControls();
@@ -4465,9 +4535,6 @@ function offerNextDifficulty(index,intro=false){
   el('difficulty-confirm').hidden=false;
   el('difficulty-change').textContent=tr('Mudar dificuldade');
   el('difficulty-change').hidden=intro;
-  el('difficulty-remember').hidden=intro;
-  el('difficulty-skip-info').hidden=intro;
-  el('difficulty-skip-label').textContent=tr('Continuar nesta dificuldade até voltar ao mapa ou ao menu.');
   el('difficulty-back').hidden=intro;
   el('difficulty-confirm').classList.toggle('required-choice',intro);
   difficultyDialog.showModal();
@@ -4483,7 +4550,7 @@ el('difficulty-back').onclick=()=>{
 el('difficulty-confirm').onclick=()=>{
   if(difficultyTransition==='intro'){showDifficultyList();return;}
   if(difficultyTransition==='next'){
-    keepDifficultyForChain=el('difficulty-skip-info').checked;
+    keepDifficultyForChain=true;
     difficultyDialog.close();
     difficultyTransition=null;
     startLevel(trailStop,difficulty);
@@ -4590,7 +4657,7 @@ function chooseSave(slot){
   keepDifficultyForChain=false;
   saveData=loadSave(slot)||{progress:{},reached:0};
   progress=saveData.progress||{};
-  trailStop=null;state=null;
+  trailStop=null;state=null;runningRoute=false;
   difficulty='normal';hintsUsed=0;viewMode='3d';guideView='';
   selectedCrew=saveData.crew==='woman'?'woman':'man';
   selectedTone=Object.prototype.hasOwnProperty.call(skinTones,saveData.tone)?saveData.tone:'light';
