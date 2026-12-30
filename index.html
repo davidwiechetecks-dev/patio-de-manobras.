@@ -1218,15 +1218,15 @@ for(const [index,spec] of campaign.entries()){
 }
 // Shortest safe solutions for each supported layout.
 const dispatchPar=[
-  5,4,5,[6,5,6],[7,8,7],[6,7,7],[9,10,9],[6,6,7],[7,6,6],9,
-  9,[6,7,6],[7,6,7],9,[7,8,7],8,8,11,9,11,
-  [10,9,9,10],11,10,[8,8,8,9],12,11,9,[8,9,9,10],12,9,
-  9,8,12,9,11,[9,10,11,11],12,[11,10,10,11],[14,14,13,12],9,
-  13,9,11,9,[9,10,8,10],[13,12,12,12],12,13,12,13,
-  [13,13,14,13],15,[15,16,17,14],[15,15,15,16],15,15,14,15,[16,15,15,15],[16,14,15,15],
-  [14,15,15,14],15,14,[18,17,18,16],[16,16,17,16],15,[16,14,15,17],[17,17,14,16],15,[15,17,14,14],
-  [15,15,16,14],[17,16,15,17],15,[14,16,14,16],15,15,[15,15,15,16],[16,15,16,15],16,[16,16,16,17],
-  16,[18,19,19,17],[18,19,18,18],[19,19,20,18],[23,23,26,23],18,[19,19,18,18],20,23,[19,18,19,19]
+  5,4,5,[6,5,6],[7,8,7],[6,7,7],[7,8,8],[6,6,7],[7,6,6],[8,7,8],
+  7,[6,7,6],[7,6,7],[8,7,8],[7,8,7],8,8,[10,9,9,8],9,[8,8,8,9],
+  [10,9,9,10],[10,9,9,8],10,[8,8,8,9],10,[10,9,9,8],9,[8,9,9,10],9,9,
+  9,8,9,9,[9,8,8,8],[9,10,11,11],9,[11,10,10,11],[10,10,9,9],9,
+  9,9,[10,9,9,8],9,[9,10,8,10],10,[10,9,9,9],10,[9,10,10,11],10,
+  [10,10,11,10],11,[11,13,13,12],[11,11,11,12],11,11,[10,10,11,10],11,12,[12,11,12,12],
+  [10,11,11,11],11,[10,10,10,11],[14,13,14,12],[12,12,13,12],11,[13,11,12,14],[14,14,12,13],11,[12,13,11,11],
+  [11,10,11,11],[13,12,11,13],[12,11,11,12],[11,12,11,12],11,[11,11,11,12],[12,11,11,12],[13,11,12,12],[12,12,13,13],[12,13,12,13],
+  12,[16,16,15,14],[13,14,13,14],[16,16,16,15],[14,15,16,16],[14,13,14,13],[14,15,13,14],[15,15,16,15],[13,15,16,15],[15,13,14,14]
 ];
 for(const [i,spec] of campaign.entries()){
   if(i===0)continue;
@@ -1493,7 +1493,6 @@ const firstWagonOffset=37,wagonPitch=24;
 function wagonOffsets(count=2){
   return [...Array.from({length:count},(_,i)=>firstWagonOffset+(count-i-1)*wagonPitch),0];
 }
-const consistScale=count=>count>=5?.55:count>=4?.60:.66;
 function trainBoxes(path,scale,offsets){
   return offsets.map(distance=>{
     const [x,y,angle]=trainPose(path,distance*scale);
@@ -1596,11 +1595,22 @@ function compileDispatch(net){
     return ids.map(id=>route(id));
   });
   const offsets=wagonOffsets(net.wagons);
-  const scale=net.tutorial?.49:net.wagons
-    ? Math.min(.79,(58+Math.min(net.wagons,20)*.48)/(offsets[0]+15))
-    : consistScale(net.goals.length);
+  const stockScale=.66;
+  const stops=[...new Set([...net.positions,...net.goals,...paths.flatMap(moves=>
+    moves.filter(move=>move?.distance).map(move=>ids[move.next]))])];
+  let nearest=Infinity;
+  for(let i=0;i<stops.length;i++){
+    const [x,y]=net.nodes[stops[i]];
+    for(const other of stops.slice(i+1)){
+      const [a,b]=net.nodes[other];
+      nearest=Math.min(nearest,Math.hypot(a-x,b-y));
+    }
+  }
+  const clearance=(offsets[0]+15+23)*stockScale+9;
+  const worldScale=net.tutorial?1:clearance/Math.min(52,nearest);
+  const scale=net.tutorial?.49:stockScale/worldScale;
   return {ids,index,paths,arrivals,base:ids.length,dispatch:net.dispatch,initial:net.positions.map(id=>index.get(id)),
-    net,offsets,scale,trainPaths:compileTrainPaths(net),trafficFrames:new Map(),trafficPairs:new Map()};
+    net,offsets,scale,worldScale,trainPaths:compileTrainPaths(net),trafficFrames:new Map(),trafficPairs:new Map()};
 }
 class DispatchQueue{
   constructor(){this.items=[];}
@@ -2436,7 +2446,7 @@ function startApproach(){
   playTrainSound(approachDuration/1000-.25,false,false);
   const departing=approachRoutes[0].departure;
   const opening=approachRoutes.find(route=>route.delay===0)||approachRoutes[0];
-  const startCenter=departing?[mapHomeX(),initialCamera.y]:opening.side==='west'?[-300,initialCamera.y]:
+  const startCenter=departing?[mapHomeX(),mapHomeY()]:opening.side==='west'?[-300,initialCamera.y]:
     [opening.path[0][0]+145,opening.side==='north'?northEdge+205:southEdge-230];
   approach={start:performance.now(),elapsed:0,frame:0,autoCamera:true,center:startCenter};
   if(viewMode==='3d')[mapCamera.x,mapCamera.y]=startCenter;
@@ -2444,7 +2454,7 @@ function startApproach(){
   function tick(now){
     approach.elapsed=now-approach.start;
     if(approach.elapsed>=approachDuration||shownTrainsOverlap()){
-      if(approach.autoCamera && viewMode==='3d'){mapCamera.x=mapHomeX();mapCamera.y=initialCamera.y;}
+      if(approach.autoCamera && viewMode==='3d'){mapCamera.x=mapHomeX();mapCamera.y=mapHomeY();}
       histories=approachRoutes.map(route=>approachPath(route,1));
       approach=null;
       render();
@@ -2452,7 +2462,7 @@ function startApproach(){
     }
     const t=clamp((approach.elapsed-820)/(approachDuration-820),0,1),ease=t*t*(3-2*t);
     approach.center=[startCenter[0]+(mapHomeX()-startCenter[0])*ease,
-      startCenter[1]+(initialCamera.y-startCenter[1])*ease];
+      startCenter[1]+(mapHomeY()-startCenter[1])*ease];
     if(approach.autoCamera && viewMode==='3d')[mapCamera.x,mapCamera.y]=approach.center;
     draw();
     approach.frame=requestAnimationFrame(tick);
@@ -2587,7 +2597,8 @@ const mapCamera={...initialCamera};
 const cameraEye=2200;
 // Rail and scenery positions use normalized coordinates. The viewport converts
 // both axes to the same world scale, keeping rolling stock at a fixed size.
-const yardWorldScale=()=>currentLevel===0?1:.66/trainScale();
+const yardWorldScale=()=>dispatchModel.worldScale;
+const railUnit=()=>1/yardWorldScale();
 const cameraScale=()=>mapCamera.zoom*yardWorldScale();
 function yardCenter2D(){
   return currentLevel===0?[initialCamera.x,initialCamera.y]:[mapCamera.x,mapCamera.y];
@@ -2603,8 +2614,13 @@ function mapHomeX(){
   }
   return portThemes.has(layoutTheme())?570:initialCamera.x;
 }
+function mapHomeY(){
+  if(yardWorldScale()<=2)return initialCamera.y;
+  const entries=network.positions.map(id=>nodes[id][1]).sort((a,b)=>a-b);
+  return entries[Math.floor(entries.length/2)];
+}
 function resetMapCamera(){
-  Object.assign(mapCamera,initialCamera,{x:mapHomeX()});
+  Object.assign(mapCamera,initialCamera,{x:mapHomeX(),y:mapHomeY()});
   followTrain=null;
 }
 function changeElevation(delta){
@@ -2616,7 +2632,7 @@ function mapProjection(){
   return ([wx,wy,z=0])=>{
     const dx=wx-x,dy=wy-y,horizontal=dx*c+dy*s,near=-dx*s+dy*c;
     const depth=near*drop+z*rise;
-    const scale=zoom*cameraEye/Math.max(170,cameraEye-depth);
+    const scale=currentLevel===0?zoom*cameraEye/Math.max(170,cameraEye-depth):zoom;
     const vertical=near*rise-z*drop;
     return [500+horizontal*scale,248+vertical*scale,depth];
   };
@@ -2625,8 +2641,9 @@ function worldUnder(sx,sy){
   if(viewMode==='2d')return [mapCamera.x+(sx-500)/cameraScale(),mapCamera.y+(sy-247)/cameraScale()];
   const {yaw,elevation,x,y}=mapCamera,zoom=cameraScale();
   const c=Math.cos(yaw),s=Math.sin(yaw),u=(sx-500)/zoom,v=(sy-248)/zoom;
-  const near=v/Math.max(.30,Math.sin(elevation)+v*Math.cos(elevation)/cameraEye);
-  const horizontal=u*(1-near*Math.cos(elevation)/cameraEye);
+  const perspective=currentLevel===0?1/cameraEye:0;
+  const near=v/Math.max(.29,Math.sin(elevation)+v*Math.cos(elevation)*perspective);
+  const horizontal=u*(1-near*Math.cos(elevation)*perspective);
   return [x+horizontal*c-near*s,y+horizontal*s+near*c];
 }
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
@@ -3234,17 +3251,18 @@ function makeScenery(){
   for(const [from,to] of tracks){
     const [x,y]=nodes[from],[a,b]=nodes[to],length=Math.hypot(a-x,b-y);
     const dx=(a-x)/length,dy=(b-y)/length;
-    strip(x,y,a,b,20,.15,'#a39b7e');
-    for(let n=5;n<length;n+=9){
+    const gauge=railUnit();
+    strip(x,y,a,b,20*gauge,.15,'#a39b7e');
+    for(let n=5*gauge;n<length;n+=9*Math.sqrt(gauge)){
       const cx=x+dx*n,cy=y+dy*n;
-      strip(cx-dy*9,cy+dx*9,cx+dy*9,cy-dx*9,3.6,.19,n%2?'#69503e':'#896747');
+      strip(cx-dy*9*gauge,cy+dx*9*gauge,cx+dy*9*gauge,cy-dx*9*gauge,3.6*gauge,.19,n%2?'#69503e':'#896747');
     }
-    for(const side of [-4.7,4.7]){
-      strip(x-dy*side,y+dx*side,a-dy*side,b+dx*side,2.6,.25,'#383d38');
-      strip(x-dy*side,y+dx*side,a-dy*side,b+dx*side,1.2,.3,'#c4c9bc');
+    for(const side of [-4.7*gauge,4.7*gauge]){
+      strip(x-dy*side,y+dx*side,a-dy*side,b+dx*side,2.6*gauge,.25,'#383d38');
+      strip(x-dy*side,y+dx*side,a-dy*side,b+dx*side,1.2*gauge,.3,'#c4c9bc');
     }
   }
-  for(const tie of railStopTies)strip(...tie.line,3.8,.24,'#f2f0d4');
+  for(const tie of railStopTies)strip(...tie.line,3.8*railUnit(),.24,'#f2f0d4');
 }
 function addCrossingDecks(){
   for(const [x,y,dx,dy] of roadCrossings){
@@ -3390,7 +3408,7 @@ function trainMesh(path,index,headlight){
     if(selectedCrew==='man')solid(driver,-4.9,-2,22.7,1.15,4,.9,palette.hair);
   }
   const [x,y]=trainPose(path,0);
-  return [x-8,y,42,String(index+1),color];
+  return [x-8*railUnit(),y,42*railUnit(),String(index+1),color];
 }
 function drawSwitch3D(control,position){
   const [x,y]=nodes[control.from], [normal,diverging]=control.routes;
@@ -3433,14 +3451,15 @@ function paintFace(points,color){
 function drawTrack2D(from,to,selected){
   const [x,y]=nodes[from],[a,b]=nodes[to];
   const length=Math.hypot(a-x,b-y),dx=(a-x)/length,dy=(b-y)/length;
-  line(x,y,a,b,'#8a8970',21);
-  for(let n=4;n<length;n+=9){
+  const gauge=railUnit();
+  line(x,y,a,b,'#8a8970',21*gauge);
+  for(let n=4*gauge;n<length;n+=9*Math.sqrt(gauge)){
     const px=x+dx*n,py=y+dy*n;
-    line(px-dy*9,py+dx*9,px+dy*9,py-dx*9,n%2?'#614333':'#8b6550',4);
+    line(px-dy*9*gauge,py+dx*9*gauge,px+dy*9*gauge,py-dx*9*gauge,n%2?'#614333':'#8b6550',4*gauge);
   }
-  for(const offset of [-4.5,4.5]){
-    line(x-dy*offset,y+dx*offset,a-dy*offset,b+dx*offset,'#292d2a',3.6);
-    line(x-dy*offset,y+dx*offset,a-dy*offset,b+dx*offset,selected?'#ffcc76':'#d0cfc0',1.8);
+  for(const offset of [-4.5*gauge,4.5*gauge]){
+    line(x-dy*offset,y+dx*offset,a-dy*offset,b+dx*offset,'#292d2a',3.6*gauge);
+    line(x-dy*offset,y+dx*offset,a-dy*offset,b+dx*offset,selected?'#ffcc76':'#d0cfc0',1.8*gauge);
   }
 }
 function drawTrain2D(path,index,headlight){
@@ -3470,7 +3489,7 @@ function drawTrain2D(path,index,headlight){
     ctx.restore();
   }
   const [x,y]=trainPose(path,0);
-  text(String(index+1),x,y-22,17,color);
+  text(String(index+1),x,y-22*railUnit(),17/(currentLevel===0?1:cameraScale()),color);
 }
 function drawSignal2D(control,on){
   const [x,y]=control.point;
@@ -3594,9 +3613,10 @@ function buildRailStopTies(net,model){
     if(!stops.has(to))return [];
     const [x,y]=net.nodes[from],[a,b]=net.nodes[to],length=Math.hypot(a-x,b-y);
     const dx=(a-x)/length,dy=(b-y)/length;
-    return [1,7].map(distance=>{
+    const gauge=1/model.worldScale;
+    return [gauge,7*gauge].map(distance=>{
       const u=a-dx*distance,v=b-dy*distance;
-      return {stop:to,line:[u-dy*12,v+dx*12,u+dy*12,v-dx*12]};
+      return {stop:to,line:[u-dy*12*gauge,v+dx*12*gauge,u+dy*12*gauge,v-dx*12*gauge]};
     });
   });
 }
@@ -3663,7 +3683,7 @@ function draw2D(){
     line(x-dx*13,y-dy*13,x+dx*13,y+dy*13,'#999485',8);
     for(const side of [-1,1])line(x-dx*13-dy*4.5*side,y-dy*13+dx*4.5*side,x+dx*13-dy*4.5*side,y+dy*13+dx*4.5*side,'#d1d0c3',1.6);
   }
-  for(const tie of railStopTies)line(...tie.line,'#f2f0d4',3.8);
+  for(const tie of railStopTies)line(...tie.line,'#f2f0d4',3.8*railUnit());
   for(const control of network.levers)drawSwitch2D(control,state[control.key]);
   for(const control of network.signals)drawSignal2D(control,state[control.key]);
   const frames=state.positions.map((_,i)=>getTrainFrame(i));
@@ -3751,7 +3771,8 @@ function draw(){
     if(switchMotion?.id===control.id)continue;
     const [x,y]=nodes[control.from], [tx,ty]=nodes[control.routes[Number(state[control.key])]];
     const length=Math.hypot(tx-x,ty-y),dx=(tx-x)/length,dy=(ty-y)/length;
-    for(const side of [-4.7,4.7])strip(x-dy*side,y+dx*side,tx-dy*side,ty+dx*side,1.7,.48,'#f6c97e');
+    const gauge=railUnit();
+    for(const side of [-4.7*gauge,4.7*gauge])strip(x-dy*side,y+dx*side,tx-dy*side,ty+dx*side,1.7*gauge,.48,'#f6c97e');
   }
   for(const item of faces)paintFace(item.points.map(project),item.color);
   const mesh=rollingMeshes();
