@@ -722,6 +722,7 @@ const english={
   "Plataforma ": "Platform ",
   "Chave ": "Switch ",
   "Sinal ": "Signal ",
+  "Sinal": "Signal",
   "Sinal Norte": "North Signal",
   "Sinal Sul": "South Signal",
   "Descarregando": "Unloading",
@@ -782,9 +783,9 @@ const english={
   "Toque no alto-falante para alternar o som do jogo.": "Tap the speaker to toggle game audio.",
   "Toque novamente no alto-falante para voltar à configuração anterior.": "Tap the speaker again to restore the previous setting.",
   "Vamos levar cada trem à plataforma do mesmo número. Toque na alavanca A destacada para desviar o trem 1.": "Let’s send each train to its matching platform. Tap the highlighted switch A lever to route Train 1.",
-  "A chave A aponta para a plataforma 1. Toque no semáforo 1 do trem 2 para pôr no verde. O do trem 3 fica vermelho.": "Switch A points to Platform 1. Set Train 2’s Signal 1 to green. Leave Train 3’s Signal 2 red.",
+  "A chave A aponta para a plataforma 1. Toque no semáforo ao lado do trem 2 para pôr no verde. O do trem 3 fica vermelho.": "Switch A points to Platform 1. Set the signal beside Train 2 to green. Leave the signal beside Train 3 red.",
   "O marcador ▶ com número mostra onde cada trem vai parar no próximo turno. Toque no botão ▶ amarelo para avançar.": "The numbered ▶ marker shows where each train will stop next turn. Tap the yellow ▶ button to advance.",
-  "O trem 2 está no cruzamento e vai sair no próximo turno. Agora toque no semáforo 2 do trem 3 para liberá-lo.": "Train 2 is at the junction and will clear it next turn. Now tap Train 3’s Signal 2 to release it.",
+  "O trem 2 está no cruzamento e vai sair no próximo turno. Agora toque no semáforo ao lado do trem 3 para liberá-lo.": "Train 2 is at the junction and will clear it next turn. Now tap the signal beside Train 3 to release it.",
   "Toque em ▶. O trem 2 vai para a chave A e o trem 3 entra no cruzamento.": "Tap ▶. Train 2 moves to Switch A and Train 3 enters the junction.",
   "Toque na alavanca A para direcionar os trens 2 e 3 à chave B.": "Tap lever A to send Trains 2 and 3 toward Switch B.",
   "Toque em ▶ para levar o trem 2 até a chave B.": "Tap ▶ to move Train 2 to Switch B.",
@@ -892,6 +893,7 @@ const spanish={
   "Plataforma ": "Andén ",
   "Chave ": "Desvío ",
   "Sinal ": "Señal ",
+  "Sinal": "Señal",
   "Sinal Norte": "Señal norte",
   "Sinal Sul": "Señal sur",
   "Descarregando": "Descargando",
@@ -951,9 +953,9 @@ const spanish={
   "Toque no alto-falante para alternar o som do jogo.": "Pulsa el altavoz para activar o desactivar el sonido.",
   "Toque novamente no alto-falante para voltar à configuração anterior.": "Pulsa de nuevo el altavoz para volver al ajuste anterior.",
   "Vamos levar cada trem à plataforma do mesmo número. Toque na alavanca A destacada para desviar o trem 1.": "Llevemos cada tren a su andén. Pulsa la palanca A resaltada para encaminar el tren 1.",
-  "A chave A aponta para a plataforma 1. Toque no semáforo 1 do trem 2 para pôr no verde. O do trem 3 fica vermelho.": "El desvío A apunta al andén 1. Pon en verde la señal 1 del tren 2. Deja en rojo la señal 2 del tren 3.",
+  "A chave A aponta para a plataforma 1. Toque no semáforo ao lado do trem 2 para pôr no verde. O do trem 3 fica vermelho.": "El desvío A apunta al andén 1. Pon en verde la señal junto al tren 2. Deja en rojo la señal junto al tren 3.",
   "O marcador ▶ com número mostra onde cada trem vai parar no próximo turno. Toque no botão ▶ amarelo para avançar.": "El marcador ▶ con un número muestra dónde se detendrá cada tren en el próximo turno. Pulsa el botón amarillo ▶ para avanzar.",
-  "O trem 2 está no cruzamento e vai sair no próximo turno. Agora toque no semáforo 2 do trem 3 para liberá-lo.": "El tren 2 está en el cruce y saldrá el próximo turno. Pulsa la señal 2 del tren 3 para liberarlo.",
+  "O trem 2 está no cruzamento e vai sair no próximo turno. Agora toque no semáforo ao lado do trem 3 para liberá-lo.": "El tren 2 está en el cruce y saldrá el próximo turno. Pulsa la señal junto al tren 3 para liberarlo.",
   "Toque em ▶. O trem 2 vai para a chave A e o trem 3 entra no cruzamento.": "Pulsa ▶. El tren 2 irá al desvío A y el tren 3 entrará en el cruce.",
   "Toque na alavanca A para direcionar os trens 2 e 3 à chave B.": "Pulsa la palanca A para dirigir los trenes 2 y 3 hacia el desvío B.",
   "Toque em ▶ para levar o trem 2 até a chave B.": "Pulsa ▶ para llevar el tren 2 al desvío B.",
@@ -2994,7 +2996,9 @@ function themeObjects(){
       const columns=y<0||y>540?[-502,-433,-320,-250,-126,-56,77]:[-575,-502,-422,-340,-250,-163,-83,66,123,210,335];
       for(const x of columns){
         const w=33+(i%3)*5,d=27+(i%2)*4,height=16+((i+currentLevel)%5)*9;
-        objects.push({type:'building',x,y,w,d,height,color:palette[(i+currentLevel)%palette.length]});
+        if(x>=20&&y>=48&&y<=451){
+          objects.push({type:'rail-workshop',x,y,w:w+12,d,height:18,color:i%2?'#687e7d':'#9a7d60'});
+        }else objects.push({type:'building',x,y,w,d,height,color:palette[(i+currentLevel)%palette.length]});
         i++;
       }
     }
@@ -3078,18 +3082,21 @@ function planCrossings(){
   return crossings;
 }
 function placeSignals(signals){
+  const unit=yardEquipmentScale(),footprint=[-10,-10,10,10].map(value=>value*unit);
   for(const signal of signals){
-    const [x,y]=signal.anchor??signal.point;
-    signal.anchor=[x,y];
-    const footprint=[-10,-12,10,12];
-    const point=placeSceneryAt(x,y,footprint,[8,16,24,32,40,50,60,72,84,98,112,128,146,164,184,204,228],59,true)
-      ??placeSceneryAt(x,y,footprint,Array.from({length:48},(_,i)=>12+i*6),59,true);
+    const [x,y]=nodes[signal.from],[tx,ty]=nodes[signal.to];
+    const angle=Math.atan2(ty-y,tx-x);
+    const side=signal.point[1]<y?-1:1;
+    const origin=[x-Math.sin(angle)*18*side,y+Math.cos(angle)*18*side];
+    const candidates=[origin,...nearbyScenerySlots(x,y,[16,20,24,28,32,36,42,48,56,64])]
+      .sort(([ax,ay],[bx,by])=>Math.hypot(ax-x,ay-y)-Math.hypot(bx-x,by-y));
+    const point=candidates.find(([px,py])=>px>=14&&px<=986&&py>=14&&py<=486&&
+      scenerySlot(footprint.map((value,i)=>value+(i%2?py:px)),59*unit));
     if(!point)throw Error('No clear position for '+signal.id);
+    reserveScenery(footprint.map((value,i)=>value+point[i%2]),59*unit);
     signal.point=point;
+    signal.label='Sinal';
   }
-  [...signals].sort((a,b)=>a.point[1]-b.point[1]||a.point[0]-b.point[0]).forEach((signal,i)=>{
-    signal.label='Sinal '+(i+1);
-  });
 }
 function drawRoads2D(){
   for(const [x,y,a,b] of townRoads){
@@ -3130,6 +3137,14 @@ function themeBuildings3D(){
       for(let floor=7;floor<height-1;floor+=10){
         for(let dx=5;dx<w-4;dx+=10)block(x+dx,y+d,floor,4,.5,3.5,'#b5ccc7');
       }
+    }else if(type==='rail-workshop'){
+      block(x,y,0,w,d,height,color);
+      block(x-1,y-1,height,w+2,d+2,2,'#465859');
+      for(let bay=6;bay<w-10;bay+=15){
+        block(x+bay,y+d-.3,0,9,.7,12,'#35474a');
+        block(x+bay,y+d+.4,12,9,.7,2,'#d5ad6b');
+      }
+      for(let rib=5;rib<w-3;rib+=9)block(x+rib,y,height+2,1,d,.6,'#748383');
     }else if(type==='crane'){
       block(x-6,y-6,0,12,12,4,'#666a5d');
       beam(x,y,4,x,y,64,4,'#c08d42');beam(x,y,64,x-56,y,64,3,'#c08d42');
@@ -3162,7 +3177,11 @@ function paintTheme2D(west=false){
   for(const item of themedObjects){
     const {type,x,y,w,d,color}=item;
     if(west?x>=0:x<0)continue;
-    if(type==='building'||type==='container'){
+    if(type==='rail-workshop'){
+      box(x+3,y+4,w,d,'#303d3466');box(x,y,w,d,'#465859');
+      for(let rib=5;rib<w-3;rib+=9)line(x+rib,y+1,x+rib,y+d-2,'#748383',1);
+      for(let bay=6;bay<w-10;bay+=15)box(x+bay,y+d-4,9,4,'#d5ad6b');
+    }else if(type==='building'||type==='container'){
       box(x+3,y+4,w,d,'#303d3466');box(x,y,w,d,color);
       line(x+2,y+2,x+w-3,y+2,'#e4d5b696',1);
       if(type==='building')box(x+6,y+6,w-12,d-12,'#626e6466');
@@ -4037,9 +4056,9 @@ function drawConductor(c,stars,t,person,speaking=false,tone=selectedTone){
 
 const guideSteps=[
   ['a','Vamos levar cada trem à plataforma do mesmo número. Toque na alavanca A destacada para desviar o trem 1.'],
-  ['s2','A chave A aponta para a plataforma 1. Toque no semáforo 1 do trem 2 para pôr no verde. O do trem 3 fica vermelho.'],
+  ['s2','A chave A aponta para a plataforma 1. Toque no semáforo ao lado do trem 2 para pôr no verde. O do trem 3 fica vermelho.'],
   ['step','O marcador ▶ com número mostra onde cada trem vai parar no próximo turno. Toque no botão ▶ amarelo para avançar.'],
-  ['s3','O trem 2 está no cruzamento e vai sair no próximo turno. Agora toque no semáforo 2 do trem 3 para liberá-lo.'],
+  ['s3','O trem 2 está no cruzamento e vai sair no próximo turno. Agora toque no semáforo ao lado do trem 3 para liberá-lo.'],
   ['step','Toque em ▶. O trem 2 vai para a chave A e o trem 3 entra no cruzamento.'],
   ['a','Toque na alavanca A para direcionar os trens 2 e 3 à chave B.'],
   ['b','Toque na alavanca B para apontar para a plataforma 2.'],
@@ -4169,19 +4188,17 @@ function guideAction(id,key){
     playTurn();
   }
 }
-let hintedControl=null;
+let hintedControls=[];
 function clearHint(){
-  if(hintedControl)el(hintedControl)?.classList.remove('hint-target');
-  hintedControl=null;
+  for(const id of hintedControls)el(id)?.classList.remove('hint-target');
+  hintedControls=[];
   el('hint-panel').hidden=true;
   el('hint-retry').hidden=true;
 }
 function showHint(id,message,retry=false){
   clearHint();
-  if(id){
-    el(id).classList.add('hint-target');
-    hintedControl=id;
-  }
+  hintedControls=Array.isArray(id)?id:id?[id]:[];
+  for(const target of hintedControls)el(target).classList.add('hint-target');
   el('hint-text').textContent=message;
   el('hint-panel').hidden=false;
   el('hint-retry').hidden=!retry;
@@ -4245,8 +4262,7 @@ function requestHint(){
     const release=plan.first.filter(action=>action.on&&network.signals.some(signal=>signal.id===action.id&&network.positions.includes(signal.from)));
     const group=release.length>1;
     if(group){
-      const labels=release.map(action=>controlText(controls.find(control=>control.id===action.id).label));
-      showHint(null,tr('Abra juntos estes sinais e mantenha os demais sinais de partida fechados.')+' '+labels.join(' + '));
+      showHint(release.map(action=>action.id),tr('Abra juntos estes sinais e mantenha os demais sinais de partida fechados.'));
       return;
     }
   }
