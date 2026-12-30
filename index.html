@@ -376,6 +376,8 @@ html.app-fits-screen #start.center-button{padding-inline:27px}
 .world-header h2{min-width:0;text-align:center}
 .map-settings{background:#20352d;color:#fff0ca;border:1px solid #687e6d;border-radius:12px;padding:16px;max-width:calc(100% - 24px)}
 .map-settings::backdrop{background:#10251cc9}
+#map-language-dialog{position:fixed;inset:0;margin:auto;text-align:center}
+#map-language-back{display:block;margin:0 auto;min-width:44px;min-height:44px;font-size:1.3rem;line-height:1}
 .map-settings h2{font-size:1rem;margin:0 0 10px}
 .map-dialog-actions{margin-bottom:8px;justify-content:center}
 .map-dialog-actions [aria-pressed="true"]{background:#efd285;color:#262a20}
@@ -568,6 +570,7 @@ html.app-fits-screen #start.center-button{padding-inline:27px}
     <div class="stars" aria-hidden="true" id="award-stars"><span></span><span></span><span></span></div>
     <canvas class="conductor-art" id="conductor" width="260" height="172" role="img"></canvas>
     <h2 class="sr-only" id="award-title"></h2>
+    <p id="award-collision" hidden style="margin:4px 0;text-align:center"></p>
     <div class="award-actions"><button id="try-again" data-en="Play again">Jogar de novo</button><button id="next-level" data-en="Next level">Próxima Fase</button></div>
   </div>
 </div></div>
@@ -597,7 +600,7 @@ html.app-fits-screen #start.center-button{padding-inline:27px}
     <button type="button" data-map-language="en">ENG</button>
     <button type="button" data-map-language="es">ESP</button>
   </div>
-  <button id="map-language-back" type="button"></button>
+  <button id="map-language-back" type="button" aria-label="Voltar"><span aria-hidden="true">←</span></button>
 </dialog>
 <dialog id="map-dev-dialog" class="map-settings" aria-labelledby="dev-password-label">
   <form id="dev-form">
@@ -1215,15 +1218,15 @@ for(const [index,spec] of campaign.entries()){
 }
 // Shortest safe solutions for each supported layout.
 const dispatchPar=[
-  5,4,7,[6,5,6],[9,10,9],[6,7,7],[9,10,9],[6,6,7],[7,6,6],9,
-  9,[6,7,6],[7,6,7],9,9,8,8,11,12,11,
-  [11,11,12,12],11,12,11,12,11,12,11,12,11,
-  12,11,12,[11,12,11,11],[13,11,13,12],[11,11,13,12],12,[11,11,12,12],[12,13,11,11],12,
-  12,11,11,12,[12,13,11,11],12,15,13,12,13,
-  [16,16,17,16],15,[15,14,17,14],[15,15,15,16],15,15,14,15,[16,15,15,15],[20,18,19,19],
-  [14,14,15,14],[15,15,16,15],14,[21,20,21,19],15,15,[16,14,15,15],[21,21,18,20],15,[15,17,14,14],
-  [15,14,14,14],[21,20,18,20],15,[14,16,14,16],15,19,[15,15,15,16],[14,15,16,15],20,[16,16,16,17],
-  20,[22,23,24,22],23,[18,19,18,18],23,23,[24,24,23,23],19,23,[24,23,24,24]
+  5,4,5,[6,5,6],[7,8,7],[6,7,7],[9,10,9],[6,6,7],[7,6,6],9,
+  9,[6,7,6],[7,6,7],9,[7,8,7],8,8,11,9,11,
+  [10,9,9,10],11,10,[8,8,8,9],12,11,9,[8,9,9,10],12,9,
+  9,8,12,9,11,[9,10,11,11],12,[11,10,10,11],[14,14,13,12],9,
+  13,9,11,9,[9,10,8,10],[13,12,12,12],12,13,12,13,
+  [13,13,14,13],15,[15,16,17,14],[15,15,15,16],15,15,14,15,[16,15,15,15],[16,14,15,15],
+  [14,15,15,14],15,14,[18,17,18,16],[16,16,17,16],15,[16,14,15,17],[17,17,14,16],15,[15,17,14,14],
+  [15,15,16,14],[17,16,15,17],15,[14,16,14,16],15,15,[15,15,15,16],[16,15,16,15],16,[16,16,16,17],
+  16,[18,19,19,17],[18,19,18,18],[19,19,20,18],[23,23,26,23],18,[19,19,18,18],20,23,[19,18,19,19]
 ];
 for(const [i,spec] of campaign.entries()){
   if(i===0)continue;
@@ -1273,6 +1276,7 @@ function yardApproach(spec,lane,count,y){
     [x+8,y+direction*75],[x+28,y+direction*32],[x+67,y],[-48,y]
   ]};
 }
+const manualHoldingPhases=new Set([10,19,28,32,34,61]);
 function buildNetwork(spec,index){
   if(!index)return tutorialNetwork();
   const n=spec.order.length,departing=index>=30&&index<40;
@@ -1380,10 +1384,18 @@ function buildNetwork(spec,index){
     const goal=platforms[i%2===0?i:n-i],from='via'+goal,[x,y]=nodes[from];
     signals.push({id:'gate-'+goal,key:'gate-'+goal,from,to:fixed[from],point:[x-28,y+(i%2?28:-28)],label:'Sinal'});
   }
+  const extraHoldingPhase=manualHoldingPhases.has(index);
+  if(extraHoldingPhase){
+    for(const from of [...positions,join,...merges].filter((id,i,all)=>all.indexOf(id)===i)){
+      if(!fixed[from]||signals.some(signal=>signal.from===from))continue;
+      const [x,y]=nodes[from];
+      signals.push({id:'yield-'+from,key:'yield-'+from,from,to:fixed[from],point:[x,y-32],label:'Sinal'});
+    }
+  }
   const growth=spec.growth||1,extension=(eastEdge-westEdge)*(growth-1)/2;
   const bounds={left:westEdge-extension,right:eastEdge+extension};
-  const dispatch=spec.dispatch?departureGroups(spec.order,spec.dispatch):null;
-  const net={nodes,tracks,goals,fixed,levers,signals,positions,approaches,dispatch,railLayoutVersion:1,puzzleVersion:3,wagons:3+Math.floor(index/5),bounds};
+  const dispatch=spec.dispatch&&!extraHoldingPhase?departureGroups(spec.order,spec.dispatch):null;
+  const net={nodes,tracks,goals,fixed,levers,signals,positions,approaches,dispatch,railLayoutVersion:1,puzzleVersion:4,wagons:3+Math.floor(index/5),bounds};
   widenConsistLayout(net);
   return net;
 }
@@ -1503,7 +1515,7 @@ function consistsOverlap(a,b,padding){
 }
 function trainFramesOverlap(frames,scale,offsets){
   const occupied=frames.filter(frame=>!frame.hidden).map(frame=>trainBoxes(frame.path,scale,offsets));
-  return occupied.some((boxes,i)=>occupied.slice(i+1).some(other=>consistsOverlap(boxes,other,1)));
+  return occupied.some((boxes,i)=>occupied.slice(i+1).some(other=>consistsOverlap(boxes,other,0)));
 }
 function shownTrainsOverlap(){
   return trainFramesOverlap(state.positions.map((_,i)=>getTrainFrame(i)),trainScale(),dispatchModel.offsets);
@@ -1552,35 +1564,12 @@ function unsafeTraffic(model,starts,routes,histories=null){
     if(blocked===undefined){
       const a=sequences[i]??(sequences[i]=frames(i));
       const b=sequences[j]??(sequences[j]=frames(j));
-      blocked=a.some((boxes,frame)=>consistsOverlap(boxes,b[frame],model.net.railLayoutVersion>=2?8:3));
+      blocked=a.some((boxes,frame)=>consistsOverlap(boxes,b[frame],0));
       if(!histories)model.trafficPairs.set(key,blocked);
     }
     if(blocked)return true;
   }
   return false;
-}
-// A consist holds when its full route is occupied. Coordinate releases remain atomic.
-function protectedRoutes(model,starts,requested,histories=null){
-  const {net}=model;
-  const ends=routes=>routes.map((route,i)=>route.at(-1)??starts[i]);
-  const valid=routes=>!departureWindow(net.dispatch,net.positions,starts,ends(routes))&&
-    !unsafeTraffic(model,starts,routes,histories);
-  if(valid(requested))return requested;
-  const active=requested.map((route,i)=>route.length?i:-1).filter(i=>i>=0);
-  // Keep trains already inside the yard moving before releasing those still at entry signals.
-  active.sort((i,j)=>Number(starts[i]===net.positions[i])-Number(starts[j]===net.positions[j])||
-    net.nodes[starts[j]][0]-net.nodes[starts[i]][0]);
-  for(let allowed=active.length-1;allowed>0;allowed--){
-    for(let mask=(1<<active.length)-1;mask>0;mask--){
-      let count=0;
-      for(let bits=mask;bits;bits&=bits-1)count++;
-      if(count!==allowed)continue;
-      const routes=requested.map(()=>[]);
-      active.forEach((i,j)=>{if(mask&(1<<(active.length-1-j)))routes[i]=requested[i];});
-      if(valid(routes))return routes;
-    }
-  }
-  return requested.map(()=>[]);
 }
 function compileDispatch(net){
   const ids=Object.keys(net.nodes), index=new Map(ids.map((id,i)=>[id,i]));
@@ -1670,9 +1659,8 @@ function dispatchSearch(model,positions,limit=32000){
       for(const [bit,i] of variable.entries())if(!(mask&(1<<bit)))requested[i]=places[i];
       if(departureWindow(model.dispatch,model.initial,places,requested))continue;
       const routes=moves.map((move,i)=>requested[i]===places[i]?[]:move.route.map(p=>ids[p]));
-      const safe=protectedRoutes(model,places.map(i=>ids[i]),routes);
-      const next=safe.map((route,i)=>route.length?index.get(route.at(-1)):places[i]);
-      if(!safe.some(route=>route.length))continue;
+      if(!routes.some(route=>route.length)||unsafeTraffic(model,places.map(i=>ids[i]),routes))continue;
+      const next=requested;
       const key=encode(next),depth=turns+1;
       if(visited.has(key)&&visited.get(key)<=depth)continue;
       visited.set(key,depth);
@@ -2326,8 +2314,11 @@ function installControlCoordinates2D(){
   for(const control of controls){
     const point=control.routes?switchHousings.get(control.id):control.point;
     const button=el(control.id);
-    button.style.setProperty('--x',point[0]/10+'%');
-    button.style.setProperty('--y',point[1]/5+'%');
+    const [x,y]=projectYard2D(point);
+    button.style.setProperty('--x',x/10+'%');
+    button.style.setProperty('--y',y/5+'%');
+    button.style.visibility=x<0||x>1000||y<0||y>500?'hidden':'';
+
     button.dataset.marker=control.routes?control.id.toUpperCase():controlText(control.label);
   }
 }
@@ -2498,30 +2489,29 @@ function playTurn(continuing=false){
   const requested=nextTrainRoutes(state);
   const requestedStops=requested.map((route,i)=>route.at(-1)??state.positions[i]);
   const windowGroup=departureWindow(network.dispatch,network.positions,state.positions,requestedStops);
-  const routes=windowGroup?requested.map(()=>[]):protectedRoutes(dispatchModel,state.positions,requested,histories);
+  const collision=requested.some(route=>route.length)&&unsafeTraffic(dispatchModel,state.positions,requested,histories);
+  const routes=windowGroup&&!collision?requested.map(()=>[]):requested;
   const moving=routes.some(route=>route.length);
   if(!moving){
     const wasRunningRoute=runningRoute;
     stopRunningRoute();
     if(continuing){render();return;}
-    if(windowGroup){
-      el('step').animate?.([{transform:'translate(-50%,-50%) scale(1)'},{transform:'translate(-50%,-50%) scale(.9)'},{transform:'translate(-50%,-50%) scale(1)'}],200);
-    }else if(requested.some(route=>route.length))showGameNotice(tr('Trecho ocupado'),
-      tr('A locomotiva e todos os vagões precisam de espaço livre. Segure os trens nos sinais até a via ficar livre.'));
-    else showGameNotice(tr('Trens aguardando'),tr('Libere o sinal de pelo menos um dos trens para seguir.'));
+    el('step').animate?.([{transform:'translate(-50%,-50%) scale(1)'},{transform:'translate(-50%,-50%) scale(.9)'},{transform:'translate(-50%,-50%) scale(1)'}],200);
     if(currentLevel===0&&!wasRunningRoute)guideIndex--;
     render();
     return;
   }
-  const next=advance(state,routes);
+  const collisionResult=()=>({...state,turn:state.turn+1,result:'lose',collision:true,
+    message:tr('Colisão. Dois trens tentaram ocupar o mesmo trecho.')});
+  const next=collision?collisionResult():advance(state,routes);
   const paths=routes.map(route=>route.map(id=>nodes[id]));
   prepareAudio();
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const arrival=next.positions.some((p,i)=>p===goals[i]&&p!==state.positions[i]);
   const loading=arrival && next.result!=='lose';
   if(moving)playTrainSound((arrival?arrivalTime:travelTime)/1000,arrival,loading);
-  if(reduced || !moving){
-    finishTurn(next,paths);
+  if(reduced || collision){
+    finishTurn(next,collision?paths.map(()=>[]):paths);
     return;
   }
   const durations=next.positions.map((p,i)=>p===state.positions[i]?0:(p===goals[i]?arrivalTime:travelTime));
@@ -2535,12 +2525,8 @@ function playTurn(continuing=false){
       return;
     }
     if(shownTrainsOverlap()){
-      const wasRunningRoute=runningRoute;
-      stopRunningRoute();
       animation=null;
-      if(currentLevel===0&&!wasRunningRoute)guideIndex--;
-      render();
-      showGameNotice(tr('Trecho ocupado'),tr('A locomotiva e todos os vagões precisam de espaço livre. Segure os trens nos sinais até a via ficar livre.'));
+      finishTurn(collisionResult(),paths.map(()=>[]));
       return;
     }
     draw();
@@ -2599,17 +2585,33 @@ let viewMode='3d', followTrain=null;
 const initialCamera={yaw:0,elevation:.94,zoom:1.02,x:500,y:247};
 const mapCamera={...initialCamera};
 const cameraEye=2200;
-function mapHomeX(){return portThemes.has(layoutTheme())?570:initialCamera.x;}
+// Rail and scenery positions use normalized coordinates. The viewport converts
+// both axes to the same world scale, keeping rolling stock at a fixed size.
+const yardWorldScale=()=>currentLevel===0?1:.66/trainScale();
+const cameraScale=()=>mapCamera.zoom*yardWorldScale();
+function yardCenter2D(){
+  return currentLevel===0?[initialCamera.x,initialCamera.y]:[mapCamera.x,mapCamera.y];
+}
+function projectYard2D([x,y]){
+  const [cx,cy]=yardCenter2D(),zoom=currentLevel===0?1:cameraScale();
+  return [500+(x-cx)*zoom,247+(y-cy)*zoom];
+}
+function mapHomeX(){
+  if(yardWorldScale()>2){
+    const entries=network.positions.map(id=>nodes[id][0]);
+    return entries.reduce((sum,x)=>sum+x,0)/entries.length+35;
+  }
+  return portThemes.has(layoutTheme())?570:initialCamera.x;
+}
 function resetMapCamera(){
-  const port=portThemes.has(layoutTheme());
-  Object.assign(mapCamera,initialCamera,{x:mapHomeX(),zoom:port?.88:initialCamera.zoom});
+  Object.assign(mapCamera,initialCamera,{x:mapHomeX()});
   followTrain=null;
 }
 function changeElevation(delta){
   mapCamera.elevation=clamp(mapCamera.elevation+delta,.29,1.49);
 }
 function mapProjection(){
-  const {yaw,elevation,zoom,x,y}=mapCamera;
+  const {yaw,elevation,x,y}=mapCamera,zoom=cameraScale();
   const c=Math.cos(yaw),s=Math.sin(yaw),rise=Math.sin(elevation),drop=Math.cos(elevation);
   return ([wx,wy,z=0])=>{
     const dx=wx-x,dy=wy-y,horizontal=dx*c+dy*s,near=-dx*s+dy*c;
@@ -2620,7 +2622,8 @@ function mapProjection(){
   };
 }
 function worldUnder(sx,sy){
-  const {yaw,elevation,zoom,x,y}=mapCamera;
+  if(viewMode==='2d')return [mapCamera.x+(sx-500)/cameraScale(),mapCamera.y+(sy-247)/cameraScale()];
+  const {yaw,elevation,x,y}=mapCamera,zoom=cameraScale();
   const c=Math.cos(yaw),s=Math.sin(yaw),u=(sx-500)/zoom,v=(sy-248)/zoom;
   const near=v/Math.max(.30,Math.sin(elevation)+v*Math.cos(elevation)/cameraEye);
   const horizontal=u*(1-near*Math.cos(elevation)/cameraEye);
@@ -2633,7 +2636,7 @@ function moveMapCenter(x,y){
 }
 function moveCameraWithGesture(from,to,factor=1){
   const before=worldUnder(...from);
-  mapCamera.zoom=clamp(mapCamera.zoom*factor,.55,6.5);
+  mapCamera.zoom=clamp(mapCamera.zoom*factor,Math.min(.55,.85/yardWorldScale()),6.5);
   const after=worldUnder(...to);
   moveMapCenter(mapCamera.x+before[0]-after[0],mapCamera.y+before[1]-after[1]);
 }
@@ -3578,7 +3581,9 @@ function drawGround2D(){
     const [x,y]=nodes[goal],end=x+Math.ceil(22*trainScale())+5;
     box(end,y-10,5,20,'#303931');box(end+1,y-9,3,4,'#e89173');
   }
-  ground2D=ctx.getImageData(0,0,1000,500);
+  ground2D=document.createElement('canvas');
+  ground2D.width=1000;ground2D.height=500;
+  ground2D.getContext('2d').drawImage(el('yard'),0,0);
 }
 // Permanent track details identify stopping points even without train previews.
 let railStopTies=[];
@@ -3600,7 +3605,7 @@ function drawNextStops(project,offsetX=0,offsetY=0){
   const requested=nextTrainRoutes(state);
   const stopsRequested=requested.map((route,i)=>route.at(-1)??state.positions[i]);
   if(departureWindow(network.dispatch,network.positions,state.positions,stopsRequested))return;
-  const next=protectedRoutes(dispatchModel,state.positions,requested).map((route,i)=>route.at(-1)??state.positions[i]);
+  const next=stopsRequested;
   const stops=new Map();
   const example=currentLevel===0&&difficulty==='normal'&&guideIndex===2&&!activeCameraLesson()&&next[1]!==state.positions[1]?next[1]:null;
   next.forEach((stop,index)=>{
@@ -3639,20 +3644,16 @@ function drawNextStops(project,offsetX=0,offsetY=0){
 }
 function draw2D(){
   if(!ground2D)drawGround2D();
-  const [centerX,centerY]=approach?approach.center:[initialCamera.x,initialCamera.y];
-  const offsetX=Math.max(0,Math.round(initialCamera.x-centerX)),offsetY=Math.round(initialCamera.y-centerY);
-  if(offsetX||offsetY){
-    box(0,0,1000,500,'#20382c');
-    box(offsetX+westEdge,offsetY+northEdge,eastEdge-westEdge,southEdge-northEdge,themePalettes[layoutTheme()][0]);
-    ctx.save();
-    ctx.translate(offsetX,offsetY);
-    for(const [x,y,r] of sceneryTrees)drawTree2D(x,y,r);
-    paintTheme2D(true);
-    ctx.restore();
-  }
-  ctx.putImageData(ground2D,offsetX,offsetY);
+  const [cx,cy]=yardCenter2D();
+  const [centerX,centerY]=approach&&currentLevel===0?approach.center:[cx,cy];
+  const zoom=currentLevel===0?1:cameraScale();
+  const offsetX=500-centerX*zoom,offsetY=247-centerY*zoom;
+  box(0,0,1000,500,themePalettes[layoutTheme()][0]);
   ctx.save();
   ctx.translate(offsetX,offsetY);
+  ctx.scale(zoom,zoom);
+  ctx.drawImage(ground2D,0,0);
+  installControlCoordinates2D();
   ctx.beginPath();ctx.rect(network.bounds?.left??westEdge,northEdge,(network.bounds?.right??eastEdge)-(network.bounds?.left??westEdge),southEdge-northEdge);ctx.clip();
   drawRoads2D();
   const selected=new Map(network.levers.filter(control=>control.id!==switchMotion?.id)
@@ -3681,8 +3682,8 @@ function draw2D(){
     drawTrain2D(frame.path,i,frame.headlight);
   }
   drawGrainLoad(null,frames);
-  drawSignalLabels2D(frames,offsetX,offsetY);
-  drawNextStops(point=>point,offsetX,offsetY);
+  drawSignalLabels2D(frames,0,0);
+  drawNextStops(point=>point,0,0);
   if(new Set(state.positions).size!==state.positions.length){
     const crash=state.positions.find((id,i)=>state.positions.indexOf(id)!==i);
     circle(...nodes[crash],22,'#b84939');text('!',...nodes[crash],25);
@@ -4208,6 +4209,11 @@ function requestHint(){
     if(id)showHint(id,tr('Siga o botão destacado para completar este passo do tutorial.'));
     return;
   }
+  const requested=nextTrainRoutes(state);
+  if(requested.some(route=>route.length)&&unsafeTraffic(dispatchModel,state.positions,requested,histories)){
+    showHint(null,tr('A locomotiva e todos os vagões precisam de espaço livre. Segure os trens nos sinais até a via ficar livre.'));
+    return;
+  }
   const key=state.positions.join(',');
   let plan=hintMemo.get(key);
   if(!plan){
@@ -4251,6 +4257,8 @@ function render(){
       star.classList.toggle('empty',index>=count);
     });
   }
+  el('award-collision').hidden=!showAward||!state.collision;
+  if(state.collision)el('award-collision').textContent=tr('Colisão. Dois trens tentaram ocupar o mesmo trecho.');
   el('award').hidden=!showAward;
   el('next-level').hidden=!won;
   el('next-level').textContent=tr(currentLevel===campaign.length-1?'Ver epílogo':
@@ -4391,7 +4399,9 @@ function restoreMenu(saved){
   hintsUsed=Math.min(1,Math.max(0,Number(saved?.hintsUsed)||0));
   if(Number.isInteger(saved?.stop)&&campaign[saved.stop]&&unlocked(saved.stop))trailStop=saved.stop;
   const game=saved?.game;
-  if(saved?.screen==='game'&&trailStop>0&&game?.network?.puzzleVersion!==3&&!game?.state?.result){
+  const layoutVersion=game?.network?.puzzleVersion??0;
+  const layoutChanged=layoutVersion<3||(layoutVersion===3&&manualHoldingPhases.has(trailStop));
+  if(saved?.screen==='game'&&trailStop>0&&layoutChanged&&!game?.state?.result){
     startLevel(trailStop,difficulty);
     return;
   }
@@ -4758,7 +4768,7 @@ el('save-confirm').onclick=()=>{
 const mapLanguageDialog=el('map-language-dialog');
 el('map-language').onclick=()=>{
   el('map-language-title').textContent={pt:'Escolha o idioma',en:'Choose language',es:'Elige el idioma'}[language];
-  el('map-language-back').textContent=tr('Voltar');
+  el('map-language-back').setAttribute('aria-label',tr('Voltar'));
   for(const button of mapLanguageDialog.querySelectorAll('[data-map-language]')){
     button.setAttribute('aria-pressed',String(button.dataset.mapLanguage===language));
     button.onclick=()=>{setLanguage(button.dataset.mapLanguage);mapLanguageDialog.close();};
@@ -4927,11 +4937,12 @@ function syncCameraControls(){
   const is3D=viewMode==='3d';
   el('view-2d').setAttribute('aria-pressed',String(!is3D));
   el('view-3d').setAttribute('aria-pressed',String(is3D));
-  el('map-controls').hidden=!is3D;
+  el('map-controls').hidden=!is3D&&currentLevel===0;
   el('camera-pad').hidden=!is3D;
   el('game').dataset.mode=viewMode;
   el('scene').dataset.mode=viewMode;
   if(!is3D)installControlCoordinates2D();
+  else for(const control of controls)el(control.id).style.visibility='';
 }
 for(const mode of ['2d','3d']){
   const button=el('view-'+mode);
@@ -4960,7 +4971,7 @@ function requestCameraDraw(){
   cameraFrame=requestAnimationFrame(()=>{
     cameraFrame=0;
     applyTwoFingerGesture();
-    if(viewMode==='3d' && !animation && !switchMotion && !approach)draw();
+    if(!animation && !switchMotion && !approach)draw();
   });
 }
 function pairPose(){
@@ -4980,7 +4991,9 @@ function applyTwoFingerGesture(){
     if(Math.max(translation,scale,rotation)<7)return;
     twoFinger.mode=translation>Math.max(scale,rotation)*1.15?'orbit':'pinch';
   }
-  if(twoFinger.mode==='orbit'){
+  if(viewMode==='2d'){
+    if(last.span>3&&current.span>3)moveCameraWithGesture(mapPosition(last.x,last.y),mapPosition(current.x,current.y),current.span/last.span);
+  }else if(twoFinger.mode==='orbit'){
     mapCamera.yaw+=dx*.009;
     changeElevation(dy*.006);
   }else if(last.span>3 && current.span>3){
@@ -5008,7 +5021,7 @@ function focusAt(point){
   else moveMapCenter(...trainPose(getTrainFrame(index).path,0).slice(0,2));
 }
 mapScene.addEventListener('pointerdown',event=>{
-  if(viewMode!=='3d'||state.result||![0,2].includes(event.button)||event.target===el('step'))return;
+  if((viewMode==='2d'&&currentLevel===0)||state.result||![0,2].includes(event.button)||event.target===el('step'))return;
   if(!(event.target===yard || event.target.closest?.('.hotspot')))return;
   if(pointers.size===0)dragged=false;
   if(pointers.size===2)return;
@@ -5023,14 +5036,14 @@ mapScene.addEventListener('pointerdown',event=>{
 });
 mapScene.addEventListener('pointermove',event=>{
   const prior=pointers.get(event.pointerId);
-  if(!prior||viewMode!=='3d')return;
+  if(!prior)return;
   const dx=event.clientX-prior.x,dy=event.clientY-prior.y;
   pointers.set(event.pointerId,{...prior,x:event.clientX,y:event.clientY});
   if(pointers.size===1){
     const wasDragged=dragged;
     dragged=dragged||Math.hypot(event.clientX-prior.startX,event.clientY-prior.startY)>5;
     if(!dragged)return;
-    if(prior.orbit){
+    if(prior.orbit&&viewMode==='3d'){
       mapCamera.yaw+=(wasDragged?dx:event.clientX-prior.startX)*.009;
       changeElevation((wasDragged?dy:event.clientY-prior.startY)*.006);
     }else{
@@ -5061,7 +5074,7 @@ mapScene.addEventListener('click',event=>{
 },true);
 yard.addEventListener('contextmenu',event=>{if(viewMode==='3d')event.preventDefault();});
 yard.addEventListener('wheel',event=>{
-  if(viewMode!=='3d'||state.result)return;
+  if((viewMode==='2d'&&currentLevel===0)||state.result)return;
   event.preventDefault();
   zoomAt(Math.exp(-clamp(event.deltaY,-150,150)*.0028),...mapPosition(event.clientX,event.clientY));
   requestCameraDraw();
