@@ -1194,7 +1194,7 @@ for(const [index,spec] of campaign.entries()){
   if(index===0)continue;
   const map=worldFor(index),rank=index-worlds[map].start,count=spec.order.length;
   spec.pattern=(index+Math.floor(index/5))%5;
-  spec.growth=1+.006*index;
+  spec.growth=index<30?Math.min(2,1.05**index):Math.min(4,2*1.05**(index-30));
   spec.layout=spec.pattern===1||spec.pattern===3?'fan':'spine';
   if(rank>=7&&spec.pattern===4)spec.layout='fan';
   const coordinated=map===0?rank>=4&&rank%4!==1:map===1?rank%5!==1:(rank%6!==2||rank>=24);
