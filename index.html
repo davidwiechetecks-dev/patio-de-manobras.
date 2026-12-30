@@ -1436,19 +1436,7 @@ function departureGroups(order,{pairs,strict,offset,singlesFirst}){
   return {strict,groups:singlesFirst?[...singles,...groups]:[...groups,...singles]};
 }
 function departureWindow(dispatch,initial,positions,next){
-  if(!dispatch)return null;
-  const released=initial.map((start,i)=>positions[i]===start&&next[i]!==start);
-  const count=released.filter(Boolean).length;
-  if(!count)return null;
-  const pending=dispatch.groups.filter(group=>group.some(i=>positions[i]===initial[i]));
-  if(dispatch.strict){
-    const group=pending[0];
-    return count===group.length&&group.every(i=>released[i])?null:group;
-  }
-  for(const group of pending){
-    if(group.length>1&&group.some(i=>released[i])&&
-      (count!==group.length||!group.every(i=>released[i])))return group;
-  }
+  // Signals alone authorize departures; no mandatory departure groups.
   return null;
 }
 const networks=campaign.map(buildNetwork);
