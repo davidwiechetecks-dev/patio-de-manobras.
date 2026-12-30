@@ -370,11 +370,19 @@ html.app-fits-screen #start.center-button{padding-inline:27px}
   padding:clamp(8px,3dvh,15px);border:1px solid #888d71;border-radius:14px;background:#22372e;color:#fff2ca
 }
 #save-dialog::backdrop{background:#10251cc9}
-#save-dev{display:block;margin:4px 0 6px auto;font-size:11px;opacity:.76;padding:4px 8px}
-#save-dev[hidden],#dev-form[hidden]{display:none}
-#dev-form{display:grid;gap:8px;margin-bottom:8px}
+ .map-driver-tools,.map-dialog-actions{display:flex;align-items:center;gap:6px}
+#map-dev{font-size:.72rem;opacity:.82;padding:4px 7px;min-height:30px}
+#map-language{margin-left:8px;font-size:.74rem;white-space:nowrap}
+.world-header h2{min-width:0;text-align:center}
+.map-settings{background:#20352d;color:#fff0ca;border:1px solid #687e6d;border-radius:12px;padding:16px;max-width:calc(100% - 24px)}
+.map-settings::backdrop{background:#10251cc9}
+.map-settings h2{font-size:1rem;margin:0 0 10px}
+.map-dialog-actions{margin-bottom:8px;justify-content:center}
+.map-dialog-actions [aria-pressed="true"]{background:#efd285;color:#262a20}
+#dev-form{display:grid;gap:8px}
 #dev-password{min-width:0;padding:7px;border-radius:6px}
 #dev-error{margin:0;color:#ffaca4}
+@media(max-width:600px){.world-header{flex-wrap:wrap}#world-title{order:-1;width:100%}#map-language{margin-left:2px}}
 #save-dialog h2{margin:0;font-size:clamp(16px,5dvh,23px)}
 #save-dialog button,#back-levels{text-align:center}
 #save-options{display:grid;gap:5px;margin-top:7px}
@@ -479,12 +487,13 @@ html.app-fits-screen #start.center-button{padding-inline:27px}
 </section>
 <section class="world-screen" id="levels" hidden aria-label="Mapa ferroviário" data-en-aria-label="Railway map">
   <header class="world-header" id="world-header">
-    <button id="back-levels" aria-label="Trocar maquinista" data-en-aria-label="Change driver">‹ <span data-en="Driver">Maquinista</span></button>
+    <div class="map-driver-tools"><button id="back-levels" aria-label="Trocar maquinista" data-en-aria-label="Change driver">‹ <span data-en="Driver">Maquinista</span></button><button id="map-dev" type="button" aria-haspopup="dialog">Dev</button></div>
     <h2 id="world-title">Do Campo ao Cais</h2>
     <div id="world-tabs" role="group" aria-label="Mapas" data-en-aria-label="Maps">
       <button id="world-0" type="button" aria-label="Mapa 1" data-en-aria-label="Map 1">1</button>
       <button id="world-1" type="button" aria-label="Mapa 2" data-en-aria-label="Map 2">2</button>
       <button id="world-2" type="button" aria-label="Mapa 3" data-en-aria-label="Map 3">3</button>
+      <button id="map-language" type="button" aria-haspopup="dialog">PT-BR</button>
     </div>
     <div class="world-tools"><button id="trail-saves" type="button" class="out-of-game-sound">☰</button><span id="trail-progress"></span><button type="button" id="trail-sound" class="out-of-game-sound" aria-label="Som ligado" aria-pressed="true">🔊</button></div>
   </header>
@@ -577,16 +586,26 @@ html.app-fits-screen #start.center-button{padding-inline:27px}
 </dialog>
 <dialog id="save-dialog" aria-labelledby="save-title">
   <header><h2 id="save-title"></h2><button id="save-trash" type="button">🗑</button></header>
-  <button id="save-dev" type="button" aria-expanded="false">⌘ Modo Dev</button>
-  <form id="dev-form" hidden>
-    <label id="dev-password-label" for="dev-password"></label>
-    <input id="dev-password" type="password" required autocomplete="off">
-    <button id="dev-enter" type="submit"></button>
-    <p id="dev-error" role="alert" hidden></p>
-  </form>
   <div id="save-options"></div>
   <p id="save-warning" hidden></p>
   <div class="save-actions"><button id="save-back" type="button"></button><button id="save-confirm" type="button" hidden></button></div>
+</dialog>
+<dialog id="map-language-dialog" class="map-settings" aria-labelledby="map-language-title">
+  <h2 id="map-language-title"></h2>
+  <div class="map-dialog-actions">
+    <button type="button" data-map-language="pt">PT-BR</button>
+    <button type="button" data-map-language="en">ENG</button>
+    <button type="button" data-map-language="es">ESP</button>
+  </div>
+  <button id="map-language-back" type="button"></button>
+</dialog>
+<dialog id="map-dev-dialog" class="map-settings" aria-labelledby="dev-password-label">
+  <form id="dev-form">
+    <label id="dev-password-label" for="dev-password"></label>
+    <input id="dev-password" type="password" required autocomplete="off">
+    <div class="map-dialog-actions"><button id="dev-back" type="button"></button><button id="dev-enter" type="submit"></button></div>
+    <p id="dev-error" role="alert" hidden></p>
+  </form>
 </dialog>
 <dialog id="difficulty-dialog" aria-labelledby="difficulty-title">
   <header class="difficulty-heading">
@@ -1060,6 +1079,7 @@ function applyLanguage(){
   }
   document.documentElement.lang=language==='pt'?'pt-BR':language;
   document.title=language==='en'?'Rail Yard':language==='es'?'Patio de Maniobras':'Pátio de Manobras';
+  el('map-language').textContent={pt:'PT-BR',en:'ENG',es:'ESP'}[language];
   el('lang-es').setAttribute('aria-pressed',String(language==='es'));
   el('lang-en').setAttribute('aria-pressed',String(language==='en'));
   el('lang-pt').setAttribute('aria-pressed',String(language==='pt'));
@@ -1195,15 +1215,15 @@ for(const [index,spec] of campaign.entries()){
 }
 // Shortest safe solutions for each supported layout.
 const dispatchPar=[
-  5,4,5,[6,5,6],[7,8,7],[6,7,7],[7,8,8],[6,6,7],[7,6,6],9,
-  [7,7,8],[6,7,6],[7,6,7],9,[7,8,7],8,8,11,9,[9,8,8,9],
-  [10,9,9,10],11,9,[8,8,8,9],10,11,9,[8,9,9,10],9,9,
-  10,8,9,[9,9,9,10],[13,11,13,12],[9,9,10,10],9,10,[12,13,11,11],10,
-  9,9,11,9,[9,10,8,10],12,12,13,12,13,
-  [13,13,14,13],15,[15,14,17,14],[15,15,15,16],15,15,14,15,[16,15,15,15],[16,14,15,15],
-  [14,15,15,14],[15,15,16,15],14,[17,16,17,15],15,15,[16,14,15,15],[17,17,14,16],15,[15,17,14,14],
-  [15,14,14,14],[17,16,14,16],15,[14,16,14,16],15,15,[15,15,15,16],[14,15,16,15],16,[16,16,16,17],
-  16,[18,19,19,17],[18,19,18,18],[18,19,18,18],23,18,[19,19,18,18],19,23,[19,18,19,19]
+  5,4,7,[6,5,6],[9,10,9],[6,7,7],[9,10,9],[6,6,7],[7,6,6],9,
+  9,[6,7,6],[7,6,7],9,9,8,8,11,12,11,
+  [11,11,12,12],11,12,11,12,11,12,11,12,11,
+  12,11,12,[11,12,11,11],[13,11,13,12],[11,11,13,12],12,[11,11,12,12],[12,13,11,11],12,
+  12,11,11,12,[12,13,11,11],12,15,13,12,13,
+  [16,16,17,16],15,[15,14,17,14],[15,15,15,16],15,15,14,15,[16,15,15,15],[20,18,19,19],
+  [14,14,15,14],[15,15,16,15],14,[21,20,21,19],15,15,[16,14,15,15],[21,21,18,20],15,[15,17,14,14],
+  [15,14,14,14],[21,20,18,20],15,[14,16,14,16],15,19,[15,15,15,16],[14,15,16,15],20,[16,16,16,17],
+  20,[22,23,24,22],23,[18,19,18,18],23,23,[24,24,23,23],19,23,[24,23,24,24]
 ];
 for(const [i,spec] of campaign.entries()){
   if(i===0)continue;
@@ -1226,7 +1246,7 @@ let currentLevel=0;
 
 function tutorialNetwork(){
   return {
-    nodes:tutorialNodes,tracks:tutorialTracks,goals:tutorialGoals,approaches:tutorialApproaches,
+    nodes:tutorialNodes,tracks:tutorialTracks,goals:tutorialGoals,approaches:tutorialApproaches,wagons:3,tutorial:true,
     positions:['a','in2','in3'],
     fixed:{j:'a',u:'p1',m:'p2',d:'p3'},
     levers:[
@@ -1363,17 +1383,23 @@ function buildNetwork(spec,index){
   const growth=spec.growth||1,extension=(eastEdge-westEdge)*(growth-1)/2;
   const bounds={left:westEdge-extension,right:eastEdge+extension};
   const dispatch=spec.dispatch?departureGroups(spec.order,spec.dispatch):null;
-  const net={nodes,tracks,goals,fixed,levers,signals,positions,approaches,dispatch,railLayoutVersion:1,puzzleVersion:2,bounds};
+  const net={nodes,tracks,goals,fixed,levers,signals,positions,approaches,dispatch,railLayoutVersion:1,puzzleVersion:3,wagons:3+Math.floor(index/5),bounds};
   widenConsistLayout(net);
   return net;
 }
 function widenConsistLayout(net,histories){
   if(net.railLayoutVersion>=2)return histories;
   // Expand the area where trains queue by the switches, keeping the platforms in view.
+  const yardGrowth=1+.013*Math.max(0,(net.wagons??2)-2);
+  if(net.bounds){
+    const middle=(net.bounds.left+net.bounds.right)/2;
+    net.bounds={left:middle+(net.bounds.left-middle)*yardGrowth,right:middle+(net.bounds.right-middle)*yardGrowth};
+  }
   const stretchX=x=>{
     if(x<=100||x>=925)return x;
-    if(x<280)return 100+(x-100)*.72;
-    if(x<=640)return 229.6+(x-280)*1.28;
+    const extra=Math.min(16,((net.wagons??2)-2)*.88);
+    if(x<280)return 100+(x-100)*((129.6-extra)/180);
+    if(x<=640)return 229.6-extra+(x-280)*(1.28+extra/360);
     return 690.4+(x-640)*(234.6/285);
   };
   const stretch=([x,y])=>[stretchX(x),y];
@@ -1451,13 +1477,16 @@ function terminalPaths(net){
   for(const id of Object.keys(net.nodes))find(id,new Set());
   return paths;
 }
-const consistOffsets=[46,24,0];
+const firstWagonOffset=37,wagonPitch=24;
+function wagonOffsets(count=2){
+  return [...Array.from({length:count},(_,i)=>firstWagonOffset+(count-i-1)*wagonPitch),0];
+}
 const consistScale=count=>count>=5?.55:count>=4?.60:.66;
-function trainBoxes(path,scale){
-  return consistOffsets.map(distance=>{
+function trainBoxes(path,scale,offsets){
+  return offsets.map(distance=>{
     const [x,y,angle]=trainPose(path,distance*scale);
     return {x,y,dx:Math.cos(angle),dy:Math.sin(angle),
-      halfLength:(distance?12:23)*scale,halfWidth:(distance?9:13)*scale};
+      halfLength:(distance?15:23)*scale,halfWidth:(distance?9:13)*scale};
   });
 }
 function trainBoxesOverlap(a,b,padding=0){
@@ -1472,12 +1501,12 @@ function trainBoxesOverlap(a,b,padding=0){
 function consistsOverlap(a,b,padding){
   return a.some(car=>b.some(other=>trainBoxesOverlap(car,other,padding)));
 }
-function trainFramesOverlap(frames,scale){
-  const occupied=frames.filter(frame=>!frame.hidden).map(frame=>trainBoxes(frame.path,scale));
+function trainFramesOverlap(frames,scale,offsets){
+  const occupied=frames.filter(frame=>!frame.hidden).map(frame=>trainBoxes(frame.path,scale,offsets));
   return occupied.some((boxes,i)=>occupied.slice(i+1).some(other=>consistsOverlap(boxes,other,1)));
 }
 function shownTrainsOverlap(){
-  return trainFramesOverlap(state.positions.map((_,i)=>getTrainFrame(i)),trainScale());
+  return trainFramesOverlap(state.positions.map((_,i)=>getTrainFrame(i)),trainScale(),dispatchModel.offsets);
 }
 function compileTrainPaths(net){
   const switches=new Map([...net.levers.map(lever=>[lever.from,lever.routes]),...net.signals.map(signal=>[signal.from,[signal.to]])]);
@@ -1495,13 +1524,13 @@ function compileTrainPaths(net){
   });
 }
 const trafficSamples=48;
-function trafficFrames(path,points,arrival,scale){
+function trafficFrames(path,points,arrival,scale,offsets){
   const duration=arrival?arrivalTime:travelTime;
   const segment=points.length?[path.at(-1),...points]:[];
   return Array.from({length:trafficSamples+1},(_,frame)=>{
-    if(!points.length)return trainBoxes(path,scale);
+    if(!points.length)return trainBoxes(path,scale,offsets);
     const t=Math.min(1,frame*arrivalTime/(trafficSamples*duration));
-    return trainBoxes([...path,...partialTrack(segment,motionFraction(t,arrival))],scale);
+    return trainBoxes([...path,...partialTrack(segment,motionFraction(t,arrival))],scale,offsets);
   });
 }
 function unsafeTraffic(model,starts,routes,histories=null){
@@ -1512,7 +1541,7 @@ function unsafeTraffic(model,starts,routes,histories=null){
     const key=keys[i];
     if(!histories&&model.trafficFrames.has(key))return model.trafficFrames.get(key);
     const path=histories?.[i]??model.trainPaths[i].get(starts[i]);
-    const sequence=trafficFrames(path,routes[i].map(id=>model.net.nodes[id]),model.net.goals.includes(endpoints[i]),model.scale);
+    const sequence=trafficFrames(path,routes[i].map(id=>model.net.nodes[id]),model.net.goals.includes(endpoints[i]),model.scale,model.offsets);
     if(!histories)model.trafficFrames.set(key,sequence);
     return sequence;
   };
@@ -1577,8 +1606,12 @@ function compileDispatch(net){
     }
     return ids.map(id=>route(id));
   });
+  const offsets=wagonOffsets(net.wagons);
+  const scale=net.tutorial?.49:net.wagons
+    ? Math.min(.79,(58+Math.min(net.wagons,20)*.48)/(offsets[0]+15))
+    : consistScale(net.goals.length);
   return {ids,index,paths,arrivals,base:ids.length,dispatch:net.dispatch,initial:net.positions.map(id=>index.get(id)),
-    net,scale:net.consistScale??consistScale(net.goals.length),trainPaths:compileTrainPaths(net),trafficFrames:new Map(),trafficPairs:new Map()};
+    net,offsets,scale,trainPaths:compileTrainPaths(net),trafficFrames:new Map(),trafficPairs:new Map()};
 }
 class DispatchQueue{
   constructor(){this.items=[];}
@@ -2776,7 +2809,7 @@ function station(x,y,number){
 }
 let terminalSilos=new Map();
 const trainScale=()=>dispatchModel.scale;
-const loadingX=x=>x-24*trainScale();
+const loadingX=x=>x-firstWagonOffset*trainScale();
 function planTerminalSilos(){
   const result=new Map();
   for(const goal of goals){
@@ -3295,7 +3328,7 @@ function pointFor(x,y,angle){
 function trainMesh(path,index,headlight){
   const color=colors[index];
   const palette=skinTones[selectedTone], skin=palette.base, cap=selectedCrew==='woman'?'#28726c':'#285680';
-  for(const distance of consistOffsets){
+  for(const distance of dispatchModel.offsets){
     const scale=trainScale(),[x,y,angle]=trainPose(path,distance*scale),local=pointFor(x,y,angle);
     const point=(u,v,z)=>local(u*scale,v*scale,z*scale);
     const engine=distance===0;
@@ -3307,7 +3340,7 @@ function trainMesh(path,index,headlight){
     }
     if(!engine){
       solid(point,-11,-8,5,22,16,3,'#424b45');
-      const tank=distance===46;
+      const tank=Math.round((distance-firstWagonOffset)/wagonPitch)%2===1;
       if(tank){
         solid(point,-9,-6,8,18,12,5,'#a6a897');
         ellipsoid(point,0,0,13,10,7,6,'#c7c5ad',9,4);
@@ -3409,7 +3442,7 @@ function drawTrack2D(from,to,selected){
 }
 function drawTrain2D(path,index,headlight){
   const color=colors[index];
-  for(const distance of consistOffsets){
+  for(const distance of dispatchModel.offsets){
     const scale=trainScale(),[x,y,angle]=trainPose(path,distance*scale);
     ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(scale,scale);
     const engine=distance===0,w=engine?26:19,h=engine?19:15;
@@ -3423,7 +3456,7 @@ function drawTrain2D(path,index,headlight){
       box(10,-6,3,12,'#181e1d');box(12,-8,2,16,'#9e5340');
       if(headlight)circle(15,0,6,'#ffe59555');
       circle(14,0,2.5,headlight?'#fff0a7':'#675c47');
-    }else if(distance===24){
+    }else if(Math.round((distance-firstWagonOffset)/wagonPitch)%2===0){
       box(-8,-4,16,8,'#76573a');
       box(-7,-3,14,6,'#d6a74e');
       for(const [gx,gy] of [[-6,0],[-4,2],[-3,-2],[0,1],[1,-2],[3,2],[5,-1],[6,1]]){
@@ -3445,7 +3478,7 @@ function drawSignal2D(control,on){
 function drawSignalLabels2D(frames,offsetX,offsetY){
   const scale=trainScale();
   const occupied=frames.filter(frame=>!frame.hidden).flatMap(frame=>{
-    const cars=consistOffsets.map(distance=>{
+    const cars=dispatchModel.offsets.map(distance=>{
       const [x,y]=trainPose(frame.path,distance*scale);
       return [x,y,17*scale,17*scale];
     });
@@ -4358,7 +4391,7 @@ function restoreMenu(saved){
   hintsUsed=Math.min(1,Math.max(0,Number(saved?.hintsUsed)||0));
   if(Number.isInteger(saved?.stop)&&campaign[saved.stop]&&unlocked(saved.stop))trailStop=saved.stop;
   const game=saved?.game;
-  if(saved?.screen==='game'&&trailStop>0&&game?.network?.puzzleVersion!==2&&!game?.state?.result){
+  if(saved?.screen==='game'&&trailStop>0&&game?.network?.puzzleVersion!==3&&!game?.state?.result){
     startLevel(trailStop,difficulty);
     return;
   }
@@ -4373,7 +4406,7 @@ function restoreMenu(saved){
     histories=trailStop===0?game.histories:migrateRailLayout(restoredNetwork,game.histories);
     selectNetwork(trailStop,restoredNetwork);
     state=game.state;
-    if(trainFramesOverlap(histories.map(path=>({path})),trainScale())){
+    if(trainFramesOverlap(histories.map(path=>({path})),trainScale(),dispatchModel.offsets)){
       startLevel(trailStop,difficulty);
       return;
     }
@@ -4632,18 +4665,7 @@ function openCrew(){
 }
 const saveDialog=el('save-dialog');
 let deletingSave=false,deleteSlot=null,deleteStep=0,crewFromMap=false;
-function closeDevForm(){
-  el('dev-form').hidden=true;
-  el('dev-form').reset();
-  el('dev-error').hidden=true;
-  el('save-dev').setAttribute('aria-expanded','false');
-}
 function showSaveOptions(){
-  closeDevForm();
-  el('save-dev').hidden=deletingSave;
-  el('save-dev').textContent='⌘ '+tr('Modo Dev');
-  el('dev-password-label').textContent=tr('Senha do Modo Dev');
-  el('dev-enter').textContent=tr('Entrar');
   const heading=deletingSave?'Escolha o save para excluir':'Escolha um save';
   el('save-title').textContent=tr(heading);
   saveDialog.dataset.delete=String(deletingSave);
@@ -4703,8 +4725,6 @@ function showDeleteSave(slot,step){
   const world=worlds[worldFor(phase)];
   el('save-title').textContent=tr('Excluir save')+' '+slot;
   el('save-trash').hidden=true;
-  el('save-dev').hidden=true;
-  closeDevForm();
   el('save-options').hidden=true;
   el('save-warning').hidden=false;
   el('save-warning').textContent=step===1?tr('Você realmente deseja excluir este save?'):
@@ -4735,12 +4755,28 @@ el('save-confirm').onclick=()=>{
   deletingSave=false;deleteStep=0;deleteSlot=null;
   showSaveOptions();
 };
-el('save-dev').onclick=()=>{
-  if(!el('dev-form').hidden){closeDevForm();return;}
-  el('dev-form').hidden=false;
-  el('save-dev').setAttribute('aria-expanded','true');
+const mapLanguageDialog=el('map-language-dialog');
+el('map-language').onclick=()=>{
+  el('map-language-title').textContent={pt:'Escolha o idioma',en:'Choose language',es:'Elige el idioma'}[language];
+  el('map-language-back').textContent=tr('Voltar');
+  for(const button of mapLanguageDialog.querySelectorAll('[data-map-language]')){
+    button.setAttribute('aria-pressed',String(button.dataset.mapLanguage===language));
+    button.onclick=()=>{setLanguage(button.dataset.mapLanguage);mapLanguageDialog.close();};
+  }
+  mapLanguageDialog.showModal();
+};
+el('map-language-back').onclick=()=>mapLanguageDialog.close();
+const mapDevDialog=el('map-dev-dialog');
+el('map-dev').onclick=()=>{
+  el('dev-form').reset();
+  el('dev-error').hidden=true;
+  el('dev-password-label').textContent=tr('Senha do Modo Dev');
+  el('dev-enter').textContent=tr('Entrar');
+  el('dev-back').textContent=tr('Voltar');
+  mapDevDialog.showModal();
   el('dev-password').focus();
 };
+el('dev-back').onclick=()=>mapDevDialog.close();
 el('dev-form').onsubmit=event=>{
   event.preventDefault();
   if(el('dev-password').value!=='davgui123'){
@@ -4749,8 +4785,14 @@ el('dev-form').onsubmit=event=>{
     el('dev-password').select();
     return;
   }
-  closeDevForm();
-  chooseSave('dev');
+  mapDevDialog.close();
+  if(activeSave==='dev')return;
+  activeSave='dev';
+  keepDifficultyForChain=false;
+  saveData={progress:{},reached:0,crew:selectedCrew,tone:selectedTone};
+  progress=saveData.progress;
+  openTrail(trailStop);
+
 };
 el('start').onclick=openSaves;
 el('trail-saves').onclick=openSaves;
