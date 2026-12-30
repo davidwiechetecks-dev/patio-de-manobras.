@@ -370,6 +370,11 @@ html.app-fits-screen #start.center-button{padding-inline:27px}
   padding:clamp(8px,3dvh,15px);border:1px solid #888d71;border-radius:14px;background:#22372e;color:#fff2ca
 }
 #save-dialog::backdrop{background:#10251cc9}
+#save-dev{display:block;margin:4px 0 6px auto;font-size:11px;opacity:.76;padding:4px 8px}
+#save-dev[hidden],#dev-form[hidden]{display:none}
+#dev-form{display:grid;gap:8px;margin-bottom:8px}
+#dev-password{min-width:0;padding:7px;border-radius:6px}
+#dev-error{margin:0;color:#ffaca4}
 #save-dialog h2{margin:0;font-size:clamp(16px,5dvh,23px)}
 #save-dialog button,#back-levels{text-align:center}
 #save-options{display:grid;gap:5px;margin-top:7px}
@@ -572,6 +577,13 @@ html.app-fits-screen #start.center-button{padding-inline:27px}
 </dialog>
 <dialog id="save-dialog" aria-labelledby="save-title">
   <header><h2 id="save-title"></h2><button id="save-trash" type="button">🗑</button></header>
+  <button id="save-dev" type="button" aria-expanded="false">⌘ Modo Dev</button>
+  <form id="dev-form" hidden>
+    <label id="dev-password-label" for="dev-password"></label>
+    <input id="dev-password" type="password" required autocomplete="off">
+    <button id="dev-enter" type="submit"></button>
+    <p id="dev-error" role="alert" hidden></p>
+  </form>
   <div id="save-options"></div>
   <p id="save-warning" hidden></p>
   <div class="save-actions"><button id="save-back" type="button"></button><button id="save-confirm" type="button" hidden></button></div>
@@ -614,6 +626,10 @@ const english={
   "Contador de turnos": "Turn counter",
   "O contador Turno mostra quantos turnos você já usou. Ele aumenta quando pelo menos um trem avança.": "The Turn counter shows how many turns you have used. It increases when at least one train moves.",
   "Escolha um save": "Choose a save",
+  "Modo Dev": "Dev Mode",
+  "Senha do Modo Dev": "Dev Mode password",
+  "Entrar": "Enter",
+  "Senha incorreta.": "Incorrect password.",
   "Escolha o save para excluir": "Choose a save to delete",
   "Excluir save": "Delete save",
   "Data anterior indisponível": "Previous date unavailable",
@@ -780,6 +796,10 @@ const spanish={
   "Contador de turnos": "Contador de turnos",
   "O contador Turno mostra quantos turnos você já usou. Ele aumenta quando pelo menos um trem avança.": "El contador de turnos muestra cuántos turnos has usado. Aumenta cuando avanza al menos un tren.",
   "Escolha um save": "Elige una partida",
+  "Modo Dev": "Modo Dev",
+  "Senha do Modo Dev": "Contraseña del modo Dev",
+  "Entrar": "Entrar",
+  "Senha incorreta.": "Contraseña incorrecta.",
   "Escolha o save para excluir": "Elige una partida para borrar",
   "Excluir save": "Borrar partida",
   "Data anterior indisponível": "Fecha anterior no disponible",
@@ -1663,7 +1683,7 @@ function phaseRecord(index,mode){
   return earned?progress[difficultyKey(index,earned)]:undefined;
 }
 function unlocked(index){
-  return Boolean(campaign[index])&&(index===0||Boolean(phaseRecord(index)||phaseRecord(index-1)));
+  return Boolean(campaign[index])&&(activeSave==='dev'||index===0||Boolean(phaseRecord(index)||phaseRecord(index-1)));
 }
 function layoutTheme(){return campaign[currentLevel].theme;}
 function selectNetwork(index,savedNetwork){
@@ -1845,7 +1865,7 @@ function writeStored(key,value){
 }
 function loadSave(slot){return readStored(saveKey(slot));}
 function updateSave(){
-  if(!saveData)return;
+  if(!saveData||activeSave==='dev')return;
   saveData.progress=progress;
   saveData.updatedAt=Date.now();
   writeStored(saveKey(activeSave),saveData);
@@ -4612,7 +4632,18 @@ function openCrew(){
 }
 const saveDialog=el('save-dialog');
 let deletingSave=false,deleteSlot=null,deleteStep=0,crewFromMap=false;
+function closeDevForm(){
+  el('dev-form').hidden=true;
+  el('dev-form').reset();
+  el('dev-error').hidden=true;
+  el('save-dev').setAttribute('aria-expanded','false');
+}
 function showSaveOptions(){
+  closeDevForm();
+  el('save-dev').hidden=deletingSave;
+  el('save-dev').textContent='⌘ '+tr('Modo Dev');
+  el('dev-password-label').textContent=tr('Senha do Modo Dev');
+  el('dev-enter').textContent=tr('Entrar');
   const heading=deletingSave?'Escolha o save para excluir':'Escolha um save';
   el('save-title').textContent=tr(heading);
   saveDialog.dataset.delete=String(deletingSave);
@@ -4655,7 +4686,7 @@ function openSaves(){
 function chooseSave(slot){
   activeSave=slot;
   keepDifficultyForChain=false;
-  saveData=loadSave(slot)||{progress:{},reached:0};
+  saveData=(slot==='dev'?null:loadSave(slot))||{progress:{},reached:0};
   progress=saveData.progress||{};
   trailStop=null;state=null;runningRoute=false;
   difficulty='normal';hintsUsed=0;viewMode='3d';guideView='';
@@ -4672,6 +4703,8 @@ function showDeleteSave(slot,step){
   const world=worlds[worldFor(phase)];
   el('save-title').textContent=tr('Excluir save')+' '+slot;
   el('save-trash').hidden=true;
+  el('save-dev').hidden=true;
+  closeDevForm();
   el('save-options').hidden=true;
   el('save-warning').hidden=false;
   el('save-warning').textContent=step===1?tr('Você realmente deseja excluir este save?'):
@@ -4701,6 +4734,23 @@ el('save-confirm').onclick=()=>{
   }
   deletingSave=false;deleteStep=0;deleteSlot=null;
   showSaveOptions();
+};
+el('save-dev').onclick=()=>{
+  if(!el('dev-form').hidden){closeDevForm();return;}
+  el('dev-form').hidden=false;
+  el('save-dev').setAttribute('aria-expanded','true');
+  el('dev-password').focus();
+};
+el('dev-form').onsubmit=event=>{
+  event.preventDefault();
+  if(el('dev-password').value!=='davgui123'){
+    el('dev-error').textContent=tr('Senha incorreta.');
+    el('dev-error').hidden=false;
+    el('dev-password').select();
+    return;
+  }
+  closeDevForm();
+  chooseSave('dev');
 };
 el('start').onclick=openSaves;
 el('trail-saves').onclick=openSaves;
